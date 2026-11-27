@@ -64,7 +64,7 @@ tr.wrow .name{color:var(--navy)}
 #wstat b{color:var(--text);font-size:15px}
 #wplot{position:relative;margin-top:6px}
 #wplot svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-#wplot svg text{font-family:var(--font);fill:var(--muted);font-size:10px}
+#wplot svg text{font-family:var(--font);fill:var(--muted);font-size:11px}
 .wempty{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
 .wtip{position:absolute;top:0;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
 .wtip span{font-weight:400;opacity:.8;margin-left:6px}
@@ -366,7 +366,7 @@ function weightRow(days,isCur,today,pY,pM,pDays){
 }
 
 // ===== График веса: весь период, без прокрутки, подписи дат подстраиваются под ширину =====
-const DAY=86400000,CHART_H=170;
+const DAY=86400000,CHART_H=240;
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function niceStep(raw){
   const p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;
@@ -405,7 +405,7 @@ function drawChart(){
   const box=document.getElementById('wplot'),stat=document.getElementById('wstat');
   const pts=weightPoints();chartPts=pts;
   if(!pts.length){
-    box.innerHTML='<div class="wempty" style="height:'+CHART_H+'px;box-sizing:border-box;padding-top:70px">Tap a cell in the Weight row to log your weight</div>';
+    box.innerHTML='<div class="wempty" style="height:'+CHART_H+'px;box-sizing:border-box;padding-top:105px">Tap a cell in the Weight row to log your weight</div>';
     stat.textContent='';chartGeo=null;return;
   }
   const last=pts[pts.length-1],first=pts[0],dlt=Math.round((last.v-first.v)*10)/10;
