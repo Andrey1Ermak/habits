@@ -343,15 +343,12 @@ function weightPoints(){
 }
 const fmtW=v=>String(Math.round(v*10)/10);
 function weightRow(days,isCur,today,pY,pM,pDays){
-  const pts=weightPoints();
-  const start=pts.length?pts[0].ds:null;             // красные «пропуски» — только с первого взвешивания
-  const todayS=ymd(now.getFullYear(),now.getMonth(),now.getDate());
   let cells='';
   for(let d=1;d<=days;d++){
-    const k=key(WID,d),ds=ymd(Y,M,d);
+    const k=key(WID,d);
     const v=S.done[k]===1?Number(S.val[k]):NaN;
     const has=v>0;
-    const missed=!has&&start&&ds>=start&&ds<todayS;
+    const missed=!has;                                // любая пустая ячейка веса — красная
     const bg=has?'var(--ok)':missed?'var(--miss)':'transparent';
     const t=isCur&&d===today?' today':'';
     cells+=`<td class="c${t}" data-h="${WID}" data-d="${d}" style="background:${bg}">${has?`<span class="v">${fmtW(v)}</span>`:''}</td>`;
