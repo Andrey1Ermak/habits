@@ -13,7 +13,7 @@
 <title>Habits</title>
 <style>
 :root{--bg:#fff;--panel:#fff;--line:#d5dbe3;--text:#1A1A1A;--muted:#555;--navy:#1B355E;--blue:#2E5A88;--red:#8C1C1C;--stripe:#F0F0F0;
---ok:#3A8D4F;--miss:#B22222;--skip:#E8B923;--cell:68px;--name:130px;
+--ok:#3A8D4F;--miss:#B22222;--skip:#E8B923;--cell:44px;--name:104px;--prev:52px;
 --font:Abadi,"Abadi MT","Gill Sans","Gill Sans MT","Avenir Next",-apple-system,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{touch-action:manipulation;margin:0;background:var(--bg);color:var(--text);font:15px var(--font);height:100%;overscroll-behavior:none}
@@ -25,18 +25,18 @@ header button{padding:4px 12px;font-size:18px}
 .wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:14px 0 0}
 table{border-collapse:separate;border-spacing:0}
 th,td{height:var(--cell);min-width:var(--cell);width:var(--cell);text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;user-select:none;-webkit-user-select:none}
-thead th{font-size:13px;color:#fff;background:var(--navy);font-weight:700;height:50px;line-height:1.2;border-color:#2c4a78}
+thead th{font-size:11px;color:#fff;background:var(--navy);font-weight:700;height:38px;line-height:1.15;border-color:#2c4a78}
 thead th.we{background:var(--blue)}
 thead th.today{background:var(--red)}
 tbody tr:nth-child(even) td{background-color:var(--stripe)}
 td.today{box-shadow:inset 0 0 0 2px var(--red)}
-.name{position:sticky;left:0;z-index:2;background:var(--bg);min-width:var(--name);width:var(--name);max-width:var(--name);text-align:left;padding:0 8px 0 16px;font-size:15px;font-weight:700;cursor:pointer}
-.name .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;width:calc(var(--name) - 25px);overflow:hidden;line-height:1.2}
+.name{position:sticky;left:0;z-index:2;background:var(--bg);min-width:var(--name);width:var(--name);max-width:var(--name);text-align:left;padding:0 6px 0 12px;font-size:13px;font-weight:700;cursor:pointer}
+.name .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;width:calc(var(--name) - 18px);overflow:hidden;line-height:1.15}
 thead .name{z-index:3;background:var(--navy)}
-.prev{position:sticky;left:var(--name);z-index:2;background:var(--bg);min-width:68px;width:68px;font-size:12px;border-right:2px solid var(--navy);padding:0 2px}
+.prev{position:sticky;left:var(--name);z-index:2;background:var(--bg);min-width:var(--prev);width:var(--prev);max-width:var(--prev);font-size:10px;border-right:2px solid var(--navy);padding:0 2px}
 thead .prev{z-index:3;background:var(--navy);text-transform:uppercase;letter-spacing:.04em}
-.prev .pct{display:block;font-weight:800;font-size:16px;color:var(--navy)}
-.prev .n{display:block;color:var(--muted);font-size:11px}
+.prev .pct{display:block;font-weight:800;font-size:13px;color:var(--navy)}
+.prev .n{display:block;color:var(--muted);font-size:10px}
 td.c{cursor:pointer}
 .foot{display:flex;flex-wrap:wrap;gap:8px;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)}
 dialog{background:#fff;color:var(--text);border:none;border-top:4px solid var(--navy);border-radius:2px;width:min(92vw,360px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -47,11 +47,24 @@ dialog input{width:100%;font:16px var(--font);padding:10px;border-radius:2px;bor
 .row{display:flex;gap:8px;justify-content:space-between;margin-top:14px}
 .danger{color:var(--miss);border-color:var(--miss)}
 .move button{flex:1}
-td.c .v{color:#fff;font-weight:800;font-size:17px}
+td.c .v{color:#fff;font-weight:800;font-size:12px;letter-spacing:-.02em}
 .check{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700}
 dialog .check input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--navy)}
 .ntitle{font-weight:800;color:var(--navy);margin-bottom:10px}
 button:disabled{opacity:.3}
+tr.wrow td{border-top:2px solid var(--navy)}
+tr.wrow .name{color:var(--navy)}
+.chart{margin:18px 16px 0}
+.chead{display:flex;align-items:baseline;gap:10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ctitle{font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.06em;font-size:14px;flex:1}
+#wstat{font-size:13px;color:var(--muted)}
+#wstat b{color:var(--text);font-size:15px}
+#wplot{position:relative;margin-top:6px}
+#wplot svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#wplot svg text{font-family:var(--font);fill:var(--muted);font-size:10px}
+.wempty{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
+.wtip{position:absolute;top:0;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
+.wtip span{font-weight:400;opacity:.8;margin-left:6px}
 </style>
 </head>
 <body>
@@ -63,6 +76,10 @@ button:disabled{opacity:.3}
   </div>
 </header>
 <div class="wrap" id="wrap"><table id="grid"></table></div>
+<section class="chart">
+  <div class="chead"><span class="ctitle">Weight</span><span id="wstat"></span></div>
+  <div id="wplot"></div>
+</section>
 <div class="foot">
   <button id="add">+ Habit</button>
   <button id="syncBtn">Sync</button>
@@ -276,9 +293,163 @@ function render(){
     const prevCell=`<td class="prev" style="background:linear-gradient(#3A8D4F${alpha},#3A8D4F${alpha}),var(--bg)"><span class="pct">${pct}%</span><span class="n">${small}</span></td>`;
     h+=`<tr><td class="name" data-edit="${hb.id}"><span class="t">${esc(hb.name)}</span></td>${prevCell}${cells}</tr>`;
   }
+  h+=weightRow(days,isCur,today,pY,pM,pDays);
   h+='</tbody>';
   document.getElementById('grid').innerHTML=h;
+  drawChart();
 }
+
+// ===== Вес: обязательная строка, нельзя удалить или переместить =====
+// хранится как обычные отметки с id «w»: done=1 и val=число — так работает синхронизация
+const WID='w';
+const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+function weightPoints(){
+  const pts=[];
+  for(const k in S.val){
+    if(!k.startsWith(WID+'|'))continue;
+    const v=Number(S.val[k]);
+    if(!(v>0)||S.done[k]!==1)continue;
+    const ds=k.slice(WID.length+1),[y,m,d]=ds.split('-').map(Number);
+    pts.push({ds,t:new Date(y,m-1,d).getTime(),v});
+  }
+  return pts.sort((a,b)=>a.t-b.t);
+}
+const fmtW=v=>String(Math.round(v*10)/10);
+function weightRow(days,isCur,today,pY,pM,pDays){
+  const pts=weightPoints();
+  const start=pts.length?pts[0].ds:null;             // красные «пропуски» — только с первого взвешивания
+  const todayS=ymd(now.getFullYear(),now.getMonth(),now.getDate());
+  let cells='';
+  for(let d=1;d<=days;d++){
+    const k=key(WID,d),ds=ymd(Y,M,d);
+    const v=S.done[k]===1?Number(S.val[k]):NaN;
+    const has=v>0;
+    const missed=!has&&start&&ds>=start&&ds<todayS;
+    const bg=has?'var(--ok)':missed?'var(--miss)':'transparent';
+    const t=isCur&&d===today?' today':'';
+    cells+=`<td class="c${t}" data-h="${WID}" data-d="${d}" style="background:${bg}">${has?`<span class="v">${fmtW(v)}</span>`:''}</td>`;
+  }
+  // итог прошлого месяца: средний вес и сколько дней взвешивался
+  const pre=`${WID}|${pY}-${pad(pM+1)}-`;
+  let n=0,sum=0;
+  for(const k in S.val)if(k.startsWith(pre)&&S.done[k]===1&&Number(S.val[k])>0){n++;sum+=Number(S.val[k])}
+  const alpha=Math.round(n/pDays*0.55*255).toString(16).padStart(2,'0');
+  const prevCell=`<td class="prev" style="background:linear-gradient(#3A8D4F${alpha},#3A8D4F${alpha}),var(--bg)"><span class="pct">${n?fmtW(sum/n):'—'}</span><span class="n">${n}/${pDays}</span></td>`;
+  return `<tr class="wrow"><td class="name"><span class="t">Weight</span></td>${prevCell}${cells}</tr>`;
+}
+
+// ===== График веса: весь период, без прокрутки, подписи дат подстраиваются под ширину =====
+const DAY=86400000;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function niceStep(raw){
+  const p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;
+  return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;
+}
+function xTicks(t0,t1,maxN){
+  const span=(t1-t0)/DAY;
+  for(const s of [1,2,3,7,14]){
+    if(span/s+1<=maxN){
+      const out=[];
+      for(let t=t0;t<=t1+1;t+=s*DAY){const d=new Date(t);out.push({t:new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),lab:MON[d.getMonth()]+' '+d.getDate()})}
+      return out;
+    }
+  }
+  const a=new Date(t0),b=new Date(t1);
+  const multiYear=a.getFullYear()!==b.getFullYear();
+  for(const s of [1,2,3,6,12,24,60]){
+    const first=new Date(a.getFullYear(),a.getMonth()+1,1);
+    const months=(b.getFullYear()-first.getFullYear())*12+b.getMonth()-first.getMonth()+1;
+    if(months/s<=maxN||s===60){
+      const out=[];
+      // выравниваем по «круглым» месяцам (кварталы, полугодия, январи)
+      let d=new Date(first);
+      while(d.getMonth()%s!==0&&s<=12)d=new Date(d.getFullYear(),d.getMonth()+1,1);
+      for(;d.getTime()<=t1;d=new Date(d.getFullYear(),d.getMonth()+s,1)){
+        const lab=s>=12?String(d.getFullYear()):d.getMonth()===0&&multiYear?String(d.getFullYear()):MON[d.getMonth()];
+        out.push({t:d.getTime(),lab});
+      }
+      return out;
+    }
+  }
+  return [];
+}
+let chartPts=[],chartGeo=null;
+function drawChart(){
+  const box=document.getElementById('wplot'),stat=document.getElementById('wstat');
+  const pts=weightPoints();chartPts=pts;
+  if(!pts.length){
+    box.innerHTML='<div class="wempty">Tap a cell in the Weight row to log your weight</div>';
+    stat.textContent='';chartGeo=null;return;
+  }
+  const last=pts[pts.length-1],first=pts[0],dlt=Math.round((last.v-first.v)*10)/10;
+  stat.innerHTML=`<b>${fmtW(last.v)}</b>`+(pts.length>1?` · ${dlt>0?'+':dlt<0?'−':'±'}${Math.abs(dlt)} since ${MON[new Date(first.t).getMonth()]} ${new Date(first.t).getDate()}${new Date(first.t).getFullYear()!==now.getFullYear()?', '+new Date(first.t).getFullYear():''}`:'');
+  const W=Math.max(240,box.clientWidth),H=Math.round(Math.min(240,Math.max(170,W*0.45)));
+  const m={l:34,r:12,t:14,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  let t0=first.t,t1=last.t;
+  if(t1===t0){t0-=DAY;t1+=DAY}
+  let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));
+  const pad0=Math.max((hi-lo)*0.12,0.5);lo-=pad0;hi+=pad0;
+  const step=niceStep((hi-lo)/4);
+  lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  const X=t=>m.l+(t-t0)/(t1-t0)*pw,Yp=v=>m.t+(hi-v)/(hi-lo)*ph;
+  let g='';
+  // ось Y: горизонтальные линии сетки
+  const dec=step<1?1:0;
+  for(let v=lo;v<=hi+step/2;v+=step){
+    const y=Yp(v).toFixed(1);
+    g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;
+    g+=`<text x="${m.l-6}" y="${+y+3.5}" text-anchor="end">${v.toFixed(dec)}</text>`;
+  }
+  // ось X: столько подписей, сколько помещается (~1 на 58px)
+  const ticks=xTicks(t0,t1,Math.max(2,Math.floor(pw/58)));
+  for(const tk of ticks){
+    if(tk.t<t0-1||tk.t>t1+1)continue;
+    const x=X(tk.t);
+    const anchor=x<m.l+16?'start':x>W-m.r-16?'end':'middle';
+    g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${H-m.b}" y2="${H-m.b+4}" stroke="var(--muted)"/>`;
+    g+=`<text x="${x.toFixed(1)}" y="${H-m.b+15}" text-anchor="${anchor}">${tk.lab}</text>`;
+  }
+  g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--muted)" stroke-width="1"/>`;
+  const line=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Yp(p.v).toFixed(1)).join(' ');
+  if(pts.length>1){
+    g+=`<path d="${line} L${X(last.t).toFixed(1)} ${H-m.b} L${X(first.t).toFixed(1)} ${H-m.b}Z" fill="var(--navy)" fill-opacity=".07"/>`;
+    g+=`<path d="${line}" fill="none" stroke="var(--navy)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+  // точки — пока их немного; при густых данных остаётся только линия
+  const dots=pts.length<=pw/10;
+  for(const p of dots?pts:[last])g+=`<circle cx="${X(p.t).toFixed(1)}" cy="${Yp(p.v).toFixed(1)}" r="${dots&&p!==last?3:4}" fill="var(--navy)" stroke="#fff" stroke-width="1.5"/>`;
+  g+=`<g id="wcross" style="display:none"><line id="wcl" y1="${m.t}" y2="${H-m.b}" stroke="var(--navy)" stroke-width="1" stroke-dasharray="3 3"/><circle id="wcc" r="5" fill="var(--red)" stroke="#fff" stroke-width="2"/></g>`;
+  g+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="whit"/>`;
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg><div class="wtip" id="wtip"></div>`;
+  chartGeo={X,Yp,W};
+  const svg=box.querySelector('svg');
+  svg.addEventListener('pointerdown',chartHover);
+  svg.addEventListener('pointermove',chartHover);
+  svg.addEventListener('pointerleave',chartHide);
+  svg.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')setTimeout(chartHide,1500)});
+}
+function chartHover(e){
+  if(!chartGeo||!chartPts.length)return;
+  const svg=e.currentTarget,r=svg.getBoundingClientRect();
+  const x=(e.clientX-r.left)*(chartGeo.W/r.width);
+  let best=chartPts[0],bd=Infinity;
+  for(const p of chartPts){const d=Math.abs(chartGeo.X(p.t)-x);if(d<bd){bd=d;best=p}}
+  const px=chartGeo.X(best.t),py=chartGeo.Yp(best.v);
+  const cr=document.getElementById('wcross');cr.style.display='';
+  const l=document.getElementById('wcl');l.setAttribute('x1',px);l.setAttribute('x2',px);
+  const c=document.getElementById('wcc');c.setAttribute('cx',px);c.setAttribute('cy',py);
+  const tip=document.getElementById('wtip'),d=new Date(best.t);
+  tip.innerHTML=`${fmtW(best.v)}<span>${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}</span>`;
+  tip.style.display='block';
+  const sx=px*r.width/chartGeo.W,half=tip.offsetWidth/2;
+  tip.style.left=Math.min(r.width-half,Math.max(half,sx))+'px';
+}
+function chartHide(){
+  const cr=document.getElementById('wcross'),tip=document.getElementById('wtip');
+  if(cr)cr.style.display='none';if(tip)tip.style.display='none';
+}
+let rsz=null;
+window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(drawChart,150)});
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 function scrollToToday(){
@@ -300,6 +471,7 @@ document.getElementById('grid').addEventListener('click',e=>{
   if(!td)return;
   if(td.dataset.edit){openDlg(+td.dataset.edit);return}
   if(!td.dataset.h)return;
+  if(td.dataset.h===WID){openWeight(+td.dataset.d);return}
   const hb=S.habits.find(x=>String(x.id)===td.dataset.h);
   if(hb&&hb.num){openNum(hb,+td.dataset.d);return}
   const k=key(td.dataset.h,td.dataset.d);
@@ -320,8 +492,24 @@ document.getElementById('next').onclick=()=>{M++;if(M>11){M=0;Y++}render();scrol
 
 // Окно ввода числа
 const nDlg=document.getElementById('nDlg'),nVal=document.getElementById('nVal');
-let nKey=null;
+let nKey=null,nWeight=false;
+function numMode(w){
+  nWeight=w;
+  document.getElementById('nSign').style.display=w?'none':'';
+  document.getElementById('nSkip').style.display=w?'none':'';
+  nVal.placeholder=w?'Weight':'How much?';
+}
+function openWeight(d){
+  numMode(true);
+  nKey=key(WID,d);
+  document.getElementById('nTitle').textContent='Weight · '+new Date(Y,M,d).toLocaleDateString('en-US',{day:'numeric',month:'long'});
+  const cur=Number(S.val[nKey]);
+  nVal.value=S.done[nKey]===1&&cur>0?cur:'';
+  nDlg.showModal();
+  nVal.focus();nVal.select();
+}
 function openNum(hb,d){
+  numMode(false);
   nKey=key(hb.id,d);
   document.getElementById('nTitle').textContent=hb.name+' · '+new Date(Y,M,d).toLocaleDateString('en-US',{day:'numeric',month:'long'});
   const cur=Number(S.val[nKey]);
@@ -346,6 +534,8 @@ document.getElementById('nForm').addEventListener('submit',e=>{
   if(raw===''){setCell(nKey,0);return}
   const v=Math.round(Number(raw)*100)/100;
   if(!isFinite(v)){nVal.focus();nVal.select();return}
+  // вес — только положительное число
+  if(nWeight){if(v>0)setCell(nKey,1,Math.abs(v));else{nVal.focus();nVal.select()}return}
   // ноль — не сделано; отрицательное — не сделано, но с числом (красная ячейка)
   if(v===0)setCell(nKey,2); else if(v<0)setCell(nKey,2,v); else setCell(nKey,1,v);
 });
