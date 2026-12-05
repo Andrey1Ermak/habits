@@ -391,8 +391,7 @@ function weightRow(days,isCur,today,pY,pM,pDays){
     const k=key(WID,d);
     const v=S.done[k]===1?Number(S.val[k]):NaN;
     const has=v>0;
-    const missed=!has;                                // любая пустая ячейка веса — красная
-    const bg=has?'var(--ok)':missed?'var(--miss)':'transparent';
+    const bg=has?'var(--ok)':'transparent';            // пустые дни без заливки
     const t=isCur&&d===today?' today':'';
     cells+=`<td class="c${t}" data-h="${WID}" data-d="${d}" style="background:${bg}">${has?`<span class="v">${fmtW(v)}</span>`:''}</td>`;
   }
