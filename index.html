@@ -13,7 +13,7 @@
 <title>Habits</title>
 <style>
 :root{--bg:#fff;--panel:#fff;--line:#d5dbe3;--text:#1A1A1A;--muted:#555;--navy:#1B355E;--blue:#2E5A88;--red:#8C1C1C;--stripe:#F0F0F0;
---ok:#3A8D4F;--miss:#B22222;--skip:#E8B923;--cell:44px;--head:38px;--name:104px;--prev:52px;
+--ok:#3A8D4F;--miss:#B22222;--skip:#E8B923;--cell:44px;--head:38px;--name:104px;--prev:62px;
 --font:Abadi,"Abadi MT","Gill Sans","Gill Sans MT","Avenir Next",-apple-system,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{touch-action:manipulation;margin:0;background:var(--bg);color:var(--text);font:15px var(--font);height:100%;overscroll-behavior:none}
@@ -348,7 +348,7 @@ function setCellSize(c){
   const r=document.documentElement.style;
   r.setProperty('--cell',c+'px');
   r.setProperty('--head',Math.max(24,Math.round(c*.86))+'px');
-  r.setProperty('--prev',Math.max(38,Math.round(c*1.18))+'px');
+  r.setProperty('--prev',Math.max(46,Math.round(c*1.42))+'px');
   r.setProperty('--name',Math.round(Math.min(104,Math.max(80,c*2.4)))+'px');
 }
 function fitTable(){
