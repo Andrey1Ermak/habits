@@ -499,14 +499,15 @@ function drawChart(){
   const tcurve=tr?Array.from({length:nT+1},(_,i)=>{const t=first.t+(last.t-first.t)*i/nT;return{t,v:tr(t)}}):null;
   const allV=pts.map(p=>p.v).concat(tcurve?tcurve.map(p=>p.v):[]);
   let lo=Math.min(...allV),hi=Math.max(...allV);
-  const pad0=Math.max((hi-lo)*0.12,0.5);lo-=pad0;hi+=pad0;
-  const step=niceStep((hi-lo)/4);
-  lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  // шкала — по данным с небольшим запасом, без округления границ до «круглых» чисел:
+  // иначе сверху и снизу появляется пустая полоса и линия сплющивается
+  const pad0=Math.max((hi-lo)*0.07,0.3);lo-=pad0;hi+=pad0;
+  const step=niceStep((hi-lo)/5);
   const X=t=>m.l+(t-t0)/(t1-t0)*pw,Yp=v=>m.t+(hi-v)/(hi-lo)*ph;
   let g='';
   // ось Y: горизонтальные линии сетки
-  const dec=step<1?1:0;
-  for(let v=lo;v<=hi+step/2;v+=step){
+  const dec=Math.abs(step-Math.round(step))>1e-9?1:0;
+  for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step){
     const y=Yp(v).toFixed(1);
     g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;
     g+=`<text x="${m.l-6}" y="${+y+3.5}" text-anchor="end">${v.toFixed(dec)}</text>`;
