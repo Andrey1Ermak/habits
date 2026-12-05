@@ -40,6 +40,7 @@ thead .name{z-index:3;background:var(--navy)}
 thead .prev{z-index:3;background:var(--navy);text-transform:uppercase;letter-spacing:.04em}
 .prev .pct{display:block;font-weight:800;font-size:min(13px,calc(var(--cell)*.3));line-height:1.1;color:var(--navy)}
 .prev .pct.low{color:var(--miss)}
+.name.risk{color:var(--miss)}
 .prev .n{display:block;color:var(--muted);font-size:min(10px,calc(var(--cell)*.23));line-height:1.1}
 td.c{cursor:pointer}
 .foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px)}
@@ -332,7 +333,8 @@ function render(){
     }
     // без заливки; месяц закрыт ниже 100% — процент красный
     const prevCell=`<td class="prev"><span class="pct${pct<100?' low':''}">${pct}%</span><span class="n">${small}</span></td>`;
-    h+=`<tr><td class="name" data-edit="${hb.id}"><span class="t">${esc(hb.name)}</span></td>${prevCell}${cells}</tr>`;
+    const risk=isCur&&goalAtRisk(hb,days,today)?' risk':'';
+    h+=`<tr><td class="name${risk}" data-edit="${hb.id}"><span class="t">${esc(hb.name)}</span></td>${prevCell}${cells}</tr>`;
   }
   h+=weightRow(days,isCur,today,pY,pM,pDays);
   // напоминание: в текущем месяце цели ещё не поставлены
@@ -727,6 +729,26 @@ document.getElementById('add').onclick=()=>openDlg(null);
 
 
 // ===== Цели на месяц =====
+// Текущий месяц: название привычки красное, если цель уже не закрыть
+// или в последнюю неделю месяца текущий темп до цели не дотягивает
+const RISK_DAYS=7;
+function goalAtRisk(hb,days,today){
+  const goal=getGoal(hb.id,Y,M);if(!goal)return false;
+  let pc=0,sum=0,open=0;
+  for(let d=1;d<=days;d++){
+    const k=key(hb.id,d),st=S.done[k]||0;
+    if(st===1)pc++;
+    if(hb.num&&(st===1||st===2))sum+=Number(S.val[k])||0;
+    if(d>=today&&!st)open++;                      // сегодня и дальше, ещё не отмечено
+  }
+  const have=hb.num?sum:pc;
+  if(have>=goal)return false;
+  if(!hb.num&&pc+open<goal)return true;           // даже если дальше всё зелёное — не хватит
+  if(days-today+1>RISK_DAYS)return false;
+  // прогноз по темпу: сколько в среднем за прошедший день × оставшиеся дни
+  const passed=Math.max(1,today-1),left=days-today+1;
+  return have+have/passed*left<goal;
+}
 const goalKey=(id,y,m)=>`${id}|${y}-${pad(m+1)}-goal`;
 function getGoal(id,y,m){const k=goalKey(id,y,m);return S.done[k]===4&&Number(S.val[k])>0?Number(S.val[k]):0}
 const gDlg=document.getElementById('gDlg'),gList=document.getElementById('gList');
