@@ -68,6 +68,15 @@ tr.wrow .name{color:var(--navy)}
 .wempty{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
 .wtip{position:absolute;top:0;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
 .wtip span{font-weight:400;opacity:.8;margin-left:6px}
+.chead{flex-wrap:wrap}
+#wstat{text-align:right}
+#wstat .wk{white-space:nowrap}
+#gList{max-height:58vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.grow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.grow .gn{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.2}
+.grow .gn small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.grow input{width:84px;flex:none;text-align:right}
+button.due{color:var(--miss);border-color:var(--miss)}
 </style>
 </head>
 <body>
@@ -85,6 +94,7 @@ tr.wrow .name{color:var(--navy)}
 </section>
 <div class="foot">
   <button id="add">+ Habit</button>
+  <button id="goalsBtn">Goals</button>
   <button id="syncBtn">Sync</button>
   <span id="sync" style="cursor:pointer;padding:6px 4px;align-self:center;color:var(--muted);font-size:13px"></span>
 </div>
@@ -125,6 +135,21 @@ tr.wrow .name{color:var(--navy)}
   </form>
 </dialog>
 
+<dialog id="gDlg">
+  <form id="gForm">
+    <div class="ntitle" id="gTitle"></div>
+    <div id="gList"></div>
+    <div class="row move">
+      <button type="button" id="gCopy">Same as last month</button>
+    </div>
+    <div class="row">
+      <span style="flex:1"></span>
+      <button type="button" id="gCancel">Cancel</button>
+      <button type="submit">OK</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="sDlg">
   <form id="sForm" novalidate>
     <div class="ntitle">Google script URL</div>
@@ -151,6 +176,8 @@ if(!S) S={habits:[{id:1,name:'Exercise',color:COLORS[0]},{id:2,name:'Reading',co
 // t — когда менялась каждая отметка (сек), deleted — когда удалены привычки (сек)
 // orderT — когда менялся порядок привычек (сек)
 // done: 1 — сделано, 2 — не сделано, 3 — в этот день не надо (не считается); val — числа числовых привычек
+// цель на месяц: ключ «id|ГГГГ-ММ-goal», done=4, val=цель (зелёных дней или сумма для числовой привычки).
+// Хранится как обычная отметка — синхронизация и объединение работают без изменений
 const normalize=d=>{d.habits=d.habits||[];d.done=d.done||{};d.val=d.val||{};d.t=d.t||{};d.deleted=d.deleted||{};d.updated=d.updated||0;d.nextId=d.nextId||1;d.orderT=d.orderT||0;return d};
 const nowSec=()=>Math.floor(Date.now()/1000);
 normalize(S);
@@ -289,14 +316,26 @@ function render(){
       else if(S.done[k]===3)skip++;
       if(S.done[k]===1||S.done[k]===2)sum+=Number(S.val[k])||0;
     }
-    const den=pDays-skip;
-    const pct=den?Math.round(pc/den*100):0;
-    const alpha=Math.round(pct/100*0.55*255).toString(16).padStart(2,'0');
-    const small=hb.num?Math.round(sum*10)/10:`${pc}/${den}`;
+    const goal=getGoal(hb.id,pY,pM);
+    const r1=x=>Math.round(x*10)/10;
+    let pct,small;
+    if(goal){
+      // есть цель на тот месяц — процент от цели
+      pct=Math.round((hb.num?sum:pc)/goal*100);
+      small=hb.num?`${r1(sum)}/${goal}`:`${pc}/${goal}`;
+    }else{
+      const den=pDays-skip;
+      pct=den?Math.round(pc/den*100):0;
+      small=hb.num?r1(sum):`${pc}/${den}`;
+    }
+    const alpha=Math.round(Math.min(100,Math.max(0,pct))/100*0.55*255).toString(16).padStart(2,'0');
     const prevCell=`<td class="prev" style="background:linear-gradient(#3A8D4F${alpha},#3A8D4F${alpha}),var(--bg)"><span class="pct">${pct}%</span><span class="n">${small}</span></td>`;
     h+=`<tr><td class="name" data-edit="${hb.id}"><span class="t">${esc(hb.name)}</span></td>${prevCell}${cells}</tr>`;
   }
   h+=weightRow(days,isCur,today,pY,pM,pDays);
+  // напоминание: в текущем месяце цели ещё не поставлены
+  const gb=document.getElementById('goalsBtn');
+  if(gb)gb.classList.toggle('due',isCur&&S.habits.length>0&&!S.habits.some(hb=>getGoal(hb.id,Y,M)));
   h+='</tbody>';
   document.getElementById('grid').innerHTML=h;
   drawChart();
@@ -397,6 +436,42 @@ function xTicks(t0,t1,maxN){
   }
   return [];
 }
+// Тренд веса: локальная линейная регрессия с гауссовыми весами (как LOESS).
+// Ширина окна растёт с длиной периода: за пару месяцев сглаживает ~неделю,
+// за год — ~месяц, за 10 лет — ~полгода. В пропусках окно расширяется до
+// ближайших точек, чтобы линию не уводило. Меньше 3 точек — тренда нет.
+function trendModel(pts,t0,t1){
+  if(pts.length<3)return null;
+  const span=Math.max(t1-t0,DAY);
+  const base=Math.max(3*DAY,span/20);           // сигма гауссова окна
+  const K=Math.min(5,pts.length);               // минимум точек «в окне»
+  const xs=pts.map(p=>p.t),ys=pts.map(p=>p.v);
+  return t=>{
+    const ds=xs.map(x=>Math.abs(x-t)).sort((a,b)=>a-b);
+    const h=Math.max(base,ds[K-1]/1.5);
+    let sw=0,sx=0,sy=0,sxx=0,sxy=0;
+    for(let i=0;i<xs.length;i++){
+      const x=(xs[i]-t)/h,w=Math.exp(-.5*x*x);
+      if(w<1e-6)continue;
+      sw+=w;sx+=w*x;sy+=w*ys[i];sxx+=w*x*x;sxy+=w*x*ys[i];
+    }
+    if(!sw)return NaN;
+    const det=sw*sxx-sx*sx;
+    // значение прямой в точке t; если наклон не определить — взвешенное среднее
+    return det>1e-9*sw*sw?(sxx*sy-sx*sxy)/det:sy/sw;
+  };
+}
+// Изменение за прошлую календарную неделю (пн–вс): среднее за неё минус среднее за неделю до неё.
+// Средние, а не две отдельные точки — так дневные колебания воды не искажают цифру.
+function weekDelta(pts){
+  const dow=(now.getDay()+6)%7;                  // 0 = понедельник
+  const mon=k=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow-7*k).getTime();
+  const cur=mon(0),last=mon(1),prev=mon(2);
+  const avg=(a,b)=>{const v=pts.filter(p=>p.t>=a&&p.t<b).map(p=>p.v);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
+  const A=avg(last,cur),B=avg(prev,last);
+  if(A==null||B==null)return null;
+  return {d:Math.round((A-B)*10)/10};
+}
 let chartPts=[],chartGeo=null;
 function drawChart(){
   const box=document.getElementById('wplot'),stat=document.getElementById('wstat');
@@ -406,12 +481,23 @@ function drawChart(){
     stat.textContent='';chartGeo=null;return;
   }
   const last=pts[pts.length-1],first=pts[0],dlt=Math.round((last.v-first.v)*10)/10;
-  stat.innerHTML=`<b>${fmtW(last.v)}</b>`+(pts.length>1?` · ${dlt>0?'+':dlt<0?'−':'±'}${Math.abs(dlt)} since ${MON[new Date(first.t).getMonth()]} ${new Date(first.t).getDate()}${new Date(first.t).getFullYear()!==now.getFullYear()?', '+new Date(first.t).getFullYear():''}`:'');
+  const sgn=x=>`${x>0?'+':x<0?'−':'±'}${Math.abs(x)}`;
+  let st=`<b>${fmtW(last.v)}</b>`;
+  if(pts.length>1)st+=` · ${sgn(dlt)} since ${MON[new Date(first.t).getMonth()]} ${new Date(first.t).getDate()}${new Date(first.t).getFullYear()!==now.getFullYear()?', '+new Date(first.t).getFullYear():''}`;
+  const wk=weekDelta(pts);
+  if(wk)st+=` · <span class="wk">${sgn(wk.d)} last week</span>`;
+  stat.innerHTML=st;
   const W=Math.max(240,box.clientWidth),H=CHART_H;
   const m={l:34,r:12,t:14,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
   let t0=first.t,t1=last.t;
   if(t1===t0){t0-=DAY;t1+=DAY}
-  let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));
+  // линия тренда: сглаживание подстраивается под длину периода
+  const tr=trendModel(pts,first.t,last.t);
+  const pwEst=Math.max(240,box.clientWidth)-46;
+  const nT=Math.min(200,Math.max(24,Math.floor(pwEst/3)));
+  const tcurve=tr?Array.from({length:nT+1},(_,i)=>{const t=first.t+(last.t-first.t)*i/nT;return{t,v:tr(t)}}):null;
+  const allV=pts.map(p=>p.v).concat(tcurve?tcurve.map(p=>p.v):[]);
+  let lo=Math.min(...allV),hi=Math.max(...allV);
   const pad0=Math.max((hi-lo)*0.12,0.5);lo-=pad0;hi+=pad0;
   const step=niceStep((hi-lo)/4);
   lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
@@ -439,13 +525,17 @@ function drawChart(){
     g+=`<path d="${line} L${X(last.t).toFixed(1)} ${H-m.b} L${X(first.t).toFixed(1)} ${H-m.b}Z" fill="var(--navy)" fill-opacity=".07"/>`;
     g+=`<path d="${line}" fill="none" stroke="var(--navy)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
   }
+  if(tcurve){
+    const tl=tcurve.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Yp(p.v).toFixed(1)).join(' ');
+    g+=`<path d="${tl}" fill="none" stroke="var(--red)" stroke-opacity=".5" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
   // точки — пока их немного; при густых данных остаётся только линия
   const dots=pts.length<=pw/10;
   for(const p of dots?pts:[last])g+=`<circle cx="${X(p.t).toFixed(1)}" cy="${Yp(p.v).toFixed(1)}" r="${dots&&p!==last?3:4}" fill="var(--navy)" stroke="#fff" stroke-width="1.5"/>`;
   g+=`<g id="wcross" style="display:none"><line id="wcl" y1="${m.t}" y2="${H-m.b}" stroke="var(--navy)" stroke-width="1" stroke-dasharray="3 3"/><circle id="wcc" r="5" fill="var(--red)" stroke="#fff" stroke-width="2"/></g>`;
   g+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="whit"/>`;
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg><div class="wtip" id="wtip"></div>`;
-  chartGeo={X,Yp,W};
+  chartGeo={X,Yp,W,tr};
   const svg=box.querySelector('svg');
   svg.addEventListener('pointerdown',chartHover);
   svg.addEventListener('pointermove',chartHover);
@@ -463,7 +553,7 @@ function chartHover(e){
   const l=document.getElementById('wcl');l.setAttribute('x1',px);l.setAttribute('x2',px);
   const c=document.getElementById('wcc');c.setAttribute('cx',px);c.setAttribute('cy',py);
   const tip=document.getElementById('wtip'),d=new Date(best.t);
-  tip.innerHTML=`${fmtW(best.v)}<span>${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}</span>`;
+  tip.innerHTML=`${fmtW(best.v)}<span>${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}</span>`+(chartGeo.tr?`<span>trend ${fmtW(chartGeo.tr(best.t))}</span>`:'');
   tip.style.display='block';
   const sx=px*r.width/chartGeo.W,half=tip.offsetWidth/2;
   tip.style.left=Math.min(r.width-half,Math.max(half,sx))+'px';
@@ -633,6 +723,60 @@ document.getElementById('dCancel').onclick=()=>dlg.close('cancel');
 document.getElementById('add').onclick=()=>openDlg(null);
 
 
+
+// ===== Цели на месяц =====
+const goalKey=(id,y,m)=>`${id}|${y}-${pad(m+1)}-goal`;
+function getGoal(id,y,m){const k=goalKey(id,y,m);return S.done[k]===4&&Number(S.val[k])>0?Number(S.val[k]):0}
+const gDlg=document.getElementById('gDlg'),gList=document.getElementById('gList');
+function monthProgress(hb,y,m){
+  const pre=`${hb.id}|${y}-${pad(m+1)}-`;let pc=0,sum=0;
+  for(const k in S.done)if(k.startsWith(pre)){
+    if(S.done[k]===1)pc++;
+    if(hb.num&&(S.done[k]===1||S.done[k]===2))sum+=Number(S.val[k])||0;
+  }
+  return hb.num?Math.round(sum*10)/10:pc;
+}
+document.getElementById('goalsBtn').onclick=()=>{
+  const days=new Date(Y,M+1,0).getDate();
+  const pY=M===0?Y-1:Y,pM=M===0?11:M-1;
+  const mn=new Date(Y,M,1).toLocaleDateString('en-US',{month:'long'});
+  document.getElementById('gTitle').textContent=`Goals · ${mn} ${Y}`;
+  gList.innerHTML=S.habits.map(hb=>{
+    const g=getGoal(hb.id,Y,M),pg=getGoal(hb.id,pY,pM);
+    const sub=hb.num?`total · now ${monthProgress(hb,Y,M)}`:`days of ${days} · now ${monthProgress(hb,Y,M)}`;
+    return `<label class="grow"><span class="gn">${esc(hb.name)}<small>${sub}</small></span><input data-g="${hb.id}" data-prev="${pg||''}" type="text" inputmode="${hb.num?'decimal':'numeric'}" autocomplete="off" value="${g||''}" placeholder="${pg||'—'}"></label>`;
+  }).join('')||'<div class="wempty">No habits yet</div>';
+  gDlg.showModal();
+  if(document.activeElement)document.activeElement.blur();
+};
+document.getElementById('gCopy').onclick=()=>{
+  for(const inp of gList.querySelectorAll('input'))if(!inp.value.trim()&&inp.dataset.prev)inp.value=inp.dataset.prev;
+};
+document.getElementById('gCancel').onclick=()=>gDlg.close();
+document.getElementById('gForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const days=new Date(Y,M+1,0).getDate();
+  let changed=false;
+  for(const inp of gList.querySelectorAll('input')){
+    const hb=S.habits.find(x=>String(x.id)===inp.dataset.g);if(!hb)continue;
+    const raw=inp.value.trim().replace(',','.');
+    let v=raw===''?0:Number(raw);
+    if(!isFinite(v)||v<0)v=0;
+    // для обычной привычки — целое число дней, не больше дней в месяце
+    v=hb.num?Math.round(v*100)/100:Math.min(days,Math.round(v));
+    if(v===getGoal(hb.id,Y,M))continue;
+    const k=goalKey(hb.id,Y,M);
+    if(v){S.done[k]=4;S.val[k]=v}else{delete S.done[k];delete S.val[k]}
+    S.t[k]=nowSec();
+    changed=true;
+  }
+  gDlg.close();
+  if(changed){
+    save();
+    const w=document.getElementById('wrap'),sl=w.scrollLeft;
+    render();w.scrollLeft=sl;
+  }
+});
 
 // Окно адреса синхронизации (системный prompt в установленных приложениях ненадёжен)
 const sDlg=document.getElementById('sDlg'),sUrl=document.getElementById('sUrl'),sErr=document.getElementById('sErr'),sPaste=document.getElementById('sPaste'),sOff=document.getElementById('sOff');
