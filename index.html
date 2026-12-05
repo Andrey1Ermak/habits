@@ -463,27 +463,19 @@ function trendModel(pts,t0,t1){
     return det>1e-9*sw*sw?(sxx*sy-sx*sxy)/det:sy/sw;
   };
 }
-// Изменение за календарную неделю пн → вс по всем взвешиваниям этой недели (до 7 точек):
-// через них проводится прямая, дельта = её значение в последний день минус в понедельник.
-// Так одно «водяное» взвешивание в понедельник или воскресенье не искажает цифру.
-// Пока в текущей неделе меньше 2 взвешиваний — показываем прошлую неделю целиком.
+// Изменение за календарную неделю пн → вс: последнее взвешивание недели минус первое.
+// Пока в текущей неделе меньше 2 взвешиваний — показываем прошлую неделю.
 function weekDelta(pts){
   const dow=(now.getDay()+6)%7;                  // 0 = понедельник
   const mon=k=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow-7*k).getTime();
-  const fit=(a,b)=>{
+  const diff=(a,b)=>{
     const w=pts.filter(p=>p.t>=a&&p.t<b);
-    if(w.length<2)return null;
-    const xs=w.map(p=>Math.round((p.t-a)/DAY)),ys=w.map(p=>p.v),n=w.length;
-    const mx=xs.reduce((x,y)=>x+y,0)/n,my=ys.reduce((x,y)=>x+y,0)/n;
-    let sxx=0,sxy=0;for(let i=0;i<n;i++){sxx+=(xs[i]-mx)**2;sxy+=(xs[i]-mx)*(ys[i]-my)}
-    if(!sxx)return null;
-    const end=b-a>=7*DAY-1?6:Math.round((now.getTime()-a)/DAY);   // вс или сегодня
-    return Math.round(sxy/sxx*end*10)/10;          // наклон × дней от понедельника
+    return w.length<2?null:Math.round((w[w.length-1].v-w[0].v)*10)/10;
   };
   const tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();
-  const cur=fit(mon(0),tomorrow);
+  const cur=diff(mon(0),tomorrow);
   if(cur!=null)return {d:cur,lab:'this week'};
-  const last=fit(mon(1),mon(0));
+  const last=diff(mon(1),mon(0));
   if(last!=null)return {d:last,lab:'last week'};
   return {d:null,lab:'week'};
 }
