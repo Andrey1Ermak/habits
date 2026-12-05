@@ -463,19 +463,28 @@ function trendModel(pts,t0,t1){
     return det>1e-9*sw*sw?(sxx*sy-sx*sxy)/det:sy/sw;
   };
 }
-// Изменение за прошлую календарную неделю (пн–вс): среднее за неё минус среднее за неделю до неё.
-// Средние, а не две отдельные точки — так дневные колебания воды не искажают цифру.
+// Изменение за календарную неделю пн → вс по всем взвешиваниям этой недели (до 7 точек):
+// через них проводится прямая, дельта = её значение в последний день минус в понедельник.
+// Так одно «водяное» взвешивание в понедельник или воскресенье не искажает цифру.
+// Пока в текущей неделе меньше 2 взвешиваний — показываем прошлую неделю целиком.
 function weekDelta(pts){
   const dow=(now.getDay()+6)%7;                  // 0 = понедельник
   const mon=k=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow-7*k).getTime();
-  const avg=(a,b)=>{const v=pts.filter(p=>p.t>=a&&p.t<b).map(p=>p.v);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
+  const fit=(a,b)=>{
+    const w=pts.filter(p=>p.t>=a&&p.t<b);
+    if(w.length<2)return null;
+    const xs=w.map(p=>Math.round((p.t-a)/DAY)),ys=w.map(p=>p.v),n=w.length;
+    const mx=xs.reduce((x,y)=>x+y,0)/n,my=ys.reduce((x,y)=>x+y,0)/n;
+    let sxx=0,sxy=0;for(let i=0;i<n;i++){sxx+=(xs[i]-mx)**2;sxy+=(xs[i]-mx)*(ys[i]-my)}
+    if(!sxx)return null;
+    const end=b-a>=7*DAY-1?6:Math.round((now.getTime()-a)/DAY);   // вс или сегодня
+    return Math.round(sxy/sxx*end*10)/10;          // наклон × дней от понедельника
+  };
   const tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();
-  const cur=avg(mon(0),tomorrow),last=avg(mon(1),mon(0)),prev=avg(mon(2),mon(1));
-  const r=x=>Math.round(x*10)/10;
-  // прошлая неделя против позапрошлой; если в какой-то из них нет взвешиваний —
-  // эта неделя (пока идёт) против прошлой
-  if(last!=null&&prev!=null)return {d:r(last-prev),lab:'last week'};
-  if(cur!=null&&last!=null)return {d:r(cur-last),lab:'this week'};
+  const cur=fit(mon(0),tomorrow);
+  if(cur!=null)return {d:cur,lab:'this week'};
+  const last=fit(mon(1),mon(0));
+  if(last!=null)return {d:last,lab:'last week'};
   return {d:null,lab:'week'};
 }
 let chartPts=[],chartGeo=null;
