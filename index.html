@@ -321,7 +321,8 @@ function render(){
     let pct,small;
     if(goal){
       // есть цель на тот месяц — процент от цели
-      pct=Math.round((hb.num?sum:pc)/goal*100);
+      // перевыполнение не показываем — максимум 100%
+      pct=Math.min(100,Math.round((hb.num?sum:pc)/goal*100));
       small=hb.num?`${r1(sum)}/${goal}`:`${pc}/${goal}`;
     }else{
       const den=pDays-skip;
