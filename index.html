@@ -39,6 +39,7 @@ thead .name{z-index:3;background:var(--navy)}
 .prev{position:sticky;left:var(--name);z-index:2;background:var(--bg);min-width:var(--prev);width:var(--prev);max-width:var(--prev);font-size:min(10px,calc(var(--cell)*.24));border-right:2px solid var(--navy);padding:0 2px}
 thead .prev{z-index:3;background:var(--navy);text-transform:uppercase;letter-spacing:.04em}
 .prev .pct{display:block;font-weight:800;font-size:min(13px,calc(var(--cell)*.3));line-height:1.1;color:var(--navy)}
+.prev .pct.low{color:var(--miss)}
 .prev .n{display:block;color:var(--muted);font-size:min(10px,calc(var(--cell)*.23));line-height:1.1}
 td.c{cursor:pointer}
 .foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px)}
@@ -329,8 +330,8 @@ function render(){
       pct=den?Math.round(pc/den*100):0;
       small=hb.num?r1(sum):`${pc}/${den}`;
     }
-    const alpha=Math.round(Math.min(100,Math.max(0,pct))/100*0.55*255).toString(16).padStart(2,'0');
-    const prevCell=`<td class="prev" style="background:linear-gradient(#3A8D4F${alpha},#3A8D4F${alpha}),var(--bg)"><span class="pct">${pct}%</span><span class="n">${small}</span></td>`;
+    // без заливки; месяц закрыт ниже 100% — процент красный
+    const prevCell=`<td class="prev"><span class="pct${pct<100?' low':''}">${pct}%</span><span class="n">${small}</span></td>`;
     h+=`<tr><td class="name" data-edit="${hb.id}"><span class="t">${esc(hb.name)}</span></td>${prevCell}${cells}</tr>`;
   }
   h+=weightRow(days,isCur,today,pY,pM,pDays);
@@ -397,8 +398,7 @@ function weightRow(days,isCur,today,pY,pM,pDays){
   const pre=`${WID}|${pY}-${pad(pM+1)}-`;
   let n=0,sum=0;
   for(const k in S.val)if(k.startsWith(pre)&&S.done[k]===1&&Number(S.val[k])>0){n++;sum+=Number(S.val[k])}
-  const alpha=Math.round(n/pDays*0.55*255).toString(16).padStart(2,'0');
-  const prevCell=`<td class="prev" style="background:linear-gradient(#3A8D4F${alpha},#3A8D4F${alpha}),var(--bg)"><span class="pct">${n?fmtW(sum/n):'—'}</span><span class="n">${n}/${pDays}</span></td>`;
+  const prevCell=`<td class="prev"><span class="pct">${n?fmtW(sum/n):'—'}</span><span class="n">${n}/${pDays}</span></td>`;
   return `<tr class="wrow"><td class="name"><span class="t">Weight</span></td>${prevCell}${cells}</tr>`;
 }
 
