@@ -468,11 +468,15 @@ function trendModel(pts,t0,t1){
 function weekDelta(pts){
   const dow=(now.getDay()+6)%7;                  // 0 = понедельник
   const mon=k=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow-7*k).getTime();
-  const cur=mon(0),last=mon(1),prev=mon(2);
   const avg=(a,b)=>{const v=pts.filter(p=>p.t>=a&&p.t<b).map(p=>p.v);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
-  const A=avg(last,cur),B=avg(prev,last);
-  if(A==null||B==null)return null;
-  return {d:Math.round((A-B)*10)/10};
+  const tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();
+  const cur=avg(mon(0),tomorrow),last=avg(mon(1),mon(0)),prev=avg(mon(2),mon(1));
+  const r=x=>Math.round(x*10)/10;
+  // прошлая неделя против позапрошлой; если в какой-то из них нет взвешиваний —
+  // эта неделя (пока идёт) против прошлой
+  if(last!=null&&prev!=null)return {d:r(last-prev),lab:'last week'};
+  if(cur!=null&&last!=null)return {d:r(cur-last),lab:'this week'};
+  return {d:null,lab:'week'};
 }
 let chartPts=[],chartGeo=null;
 function drawChart(){
@@ -487,7 +491,7 @@ function drawChart(){
   let st=`<b>${fmtW(last.v)}</b>`;
   if(pts.length>1)st+=` · ${sgn(dlt)} since ${MON[new Date(first.t).getMonth()]} ${new Date(first.t).getDate()}${new Date(first.t).getFullYear()!==now.getFullYear()?', '+new Date(first.t).getFullYear():''}`;
   const wk=weekDelta(pts);
-  if(wk)st+=` · <span class="wk">${sgn(wk.d)} last week</span>`;
+  st+=` · <span class="wk">${wk.d==null?'—':sgn(wk.d)} ${wk.lab}</span>`;
   stat.innerHTML=st;
   const W=Math.max(240,box.clientWidth),H=CHART_H;
   const m={l:34,r:12,t:14,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
