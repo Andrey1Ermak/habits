@@ -605,26 +605,21 @@ function drawChart(){
   }
   stat.innerHTML=parts.join('');
   // справка — в левом нижнем углу поля графика
-  stat.parentElement.style.left=(28+6)+'px';
+  stat.parentElement.style.left=(8+26)+'px'; // правее колонки подписей оси Y
   const W=Math.max(240,box.clientWidth),H=CHART_H+chartExtra;
-  const m={l:28,r:8,t:5,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  // подписи оси Y внутри поля — поля слева и справа одинаковые
+  const m={l:8,r:8,t:5,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
   let t0=first.t,t1=last.t;
   if(t1===t0){t0-=DAY;t1+=DAY}
   // линия тренда: сглаживание подстраивается под длину периода
   const tr=trendModel(pts,first.t,last.t);
-  const pwEst=Math.max(240,box.clientWidth)-36;
+  const pwEst=Math.max(240,box.clientWidth)-16;
   const nT=Math.min(200,Math.max(24,Math.floor(pwEst/3)));
   const tcurve=tr?Array.from({length:nT+1},(_,i)=>{const t=first.t+(last.t-first.t)*i/nT;return{t,v:tr(t)}}):null;
   const allV=pts.map(p=>p.v).concat(tcurve?tcurve.map(p=>p.v):[]);
   let lo=Math.min(...allV),hi=Math.max(...allV);
   // шкала — по данным с небольшим запасом, без округления границ до «круглых» чисел:
   // иначе сверху и снизу появляется пустая полоса и линия сплющивается
-  let tOut=0;
-  if(target){
-    const r=Math.max(hi-lo,1);
-    if(target>=lo-r&&target<=hi+r){lo=Math.min(lo,target);hi=Math.max(hi,target)}
-    else tOut=target<lo?-1:1;
-  }
   // небольшой запас; если до ближайшего целого рукой подать — край шкалы прямо на нём,
   // тогда верхняя/нижняя линия сетки (84, 83…) стоит по краю и сверху нет пустой полосы
   if(hi-lo<0.2){lo-=0.3;hi+=0.3}
@@ -641,7 +636,7 @@ function drawChart(){
   for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step){
     const y=Yp(v).toFixed(1);
     g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;
-    g+=`<text x="${m.l-6}" y="${+y+3.5}" text-anchor="end">${v.toFixed(dec)}</text>`;
+    g+=`<text x="${m.l+3}" y="${+y-4>=m.t+10?+y-4:+y+12}" text-anchor="start">${v.toFixed(dec)}</text>`;
   }
   // ось X: столько подписей, сколько помещается (~1 на 58px)
   const ticks=xTicks(t0,t1,Math.max(2,Math.floor(pw/58)));
@@ -654,16 +649,6 @@ function drawChart(){
   }
   g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--muted)" stroke-width="1"/>`;
   const line=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Yp(p.v).toFixed(1)).join(' ');
-  // цель — пунктир с подписью справа; если она далеко за шкалой — только подпись со стрелкой у края
-  if(target){
-    if(!tOut){
-      const ty=Yp(target).toFixed(1);
-      g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${ty}" y2="${ty}" stroke="var(--ok)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-      g+=`<text x="${W-m.r}" y="${+ty-5}" text-anchor="end" style="fill:var(--ok);font-weight:700">goal ${fmtW(target)}</text>`;
-    }else{
-      g+=`<text x="${W-m.r}" y="${tOut<0?H-m.b-6:m.t+8}" text-anchor="end" style="fill:var(--ok);font-weight:700">goal ${fmtW(target)} ${tOut<0?'↓':'↑'}</text>`;
-    }
-  }
   // главное — линия тренда; дневные взвешивания бледнее (они скачут от воды и соли)
   const tl=tcurve?tcurve.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Yp(p.v).toFixed(1)).join(' '):null;
   if(pts.length>1){
@@ -683,7 +668,7 @@ function drawChart(){
   chartGeo={X,Yp,W,tr,tipTop:(Yp(gTop)<m.t+30?Yp(gTop):m.t)+5};
   // если пунктир цели проходит через справку внизу слева — поднимаем справку над ним
   {
-    const ch=stat.parentElement,lb=target&&!tOut?H-Yp(target):-1;
+    const ch=stat.parentElement,lb=-1;
     // считаем от верха поля графика: снизу у секции есть отступ под «полоску» iPhone, он сдвигал справку на ось дат
     const fromBottom=lb>=m.b&&lb<m.b+6+ch.offsetHeight+4?lb+5:m.b+6;
     ch.style.bottom='auto';
