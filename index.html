@@ -67,7 +67,7 @@ dialog .check input{width:22px;height:22px;margin:0;flex:none;accent-color:var(-
 button:disabled{opacity:.3}
 tr.wrow td{border-top:2px solid var(--navy)}
 tr.wrow .name{color:var(--navy)}
-.chart{position:relative;margin:8px 4px 0;padding-bottom:6px} /* снизу как сбоку (~12px до края); подписи дат могут заходить в зону полоски iPhone — это не кнопки */
+.chart{position:relative;margin:6px 4px 0;padding-bottom:max(12px,calc(env(safe-area-inset-bottom) - 12px))} /* снизу как сбоку (~12px до края); подписи дат могут заходить в зону полоски iPhone — это не кнопки */
 /* динамика веса — мелкая справка в правом верхнем углу графика */
 .chead{position:absolute;z-index:1;pointer-events:none}
 .ctitle{font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.06em;font-size:14px;flex:1}
@@ -82,7 +82,7 @@ tr.wrow .name{color:var(--navy)}
 #wplot svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #wplot svg text{font-family:var(--font);fill:var(--muted);font-size:11px}
 .wempty{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
-.wtip{position:absolute;top:14px;z-index:2;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
+.wtip{position:absolute;top:0;z-index:2;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
 .wtip span{font-weight:400;opacity:.8;margin-left:6px}
 #gList{max-height:58vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
 .grow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -625,7 +625,13 @@ function drawChart(){
     if(target>=lo-r&&target<=hi+r){lo=Math.min(lo,target);hi=Math.max(hi,target)}
     else tOut=target<lo?-1:1;
   }
-  const pad0=Math.max((hi-lo)*0.07,0.3);lo-=pad0;hi+=pad0;
+  // небольшой запас; если до ближайшего целого рукой подать — край шкалы прямо на нём,
+  // тогда верхняя/нижняя линия сетки (84, 83…) стоит по краю и сверху нет пустой полосы
+  if(hi-lo<0.2){lo-=0.3;hi+=0.3}
+  const phE=H-m.t-m.b,pad0=(hi-lo)*8/phE;lo-=pad0;hi+=pad0;   // запас ~8px
+  const snap=Math.min(0.3,(hi-lo)*0.3);
+  if(Math.ceil(hi)-hi<=snap)hi=Math.ceil(hi);
+  if(lo-Math.floor(lo)<=snap)lo=Math.floor(lo);
   if(Math.floor(hi)<lo)lo=Math.floor(lo); // хотя бы одна целая отметка на оси
   const step=Math.max(1,niceStep((hi-lo)/6)); // только целые килограммы
   const X=t=>m.l+(t-t0)/(t1-t0)*pw,Yp=v=>m.t+(hi-v)/(hi-lo)*ph;
@@ -673,7 +679,8 @@ function drawChart(){
   g+=`<g id="wcross" style="display:none"><line id="wcl" y1="${m.t}" y2="${H-m.b}" stroke="var(--navy)" stroke-width="1" stroke-dasharray="3 3"/><circle id="wcc" r="5" fill="var(--red)" stroke="#fff" stroke-width="2"/></g>`;
   g+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="whit"/>`;
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg><div class="wtip" id="wtip"></div>`;
-  chartGeo={X,Yp,W,tr};
+  const gTop=Math.ceil(lo/step)*step+Math.floor((hi-Math.ceil(lo/step)*step)/step+1e-9)*step; // верхняя линия сетки
+  chartGeo={X,Yp,W,tr,tipTop:(Yp(gTop)<m.t+30?Yp(gTop):m.t)+5};
   // если пунктир цели проходит через справку внизу слева — поднимаем справку над ним
   {
     const ch=stat.parentElement,lb=target&&!tOut?H-Yp(target):-1;
@@ -701,6 +708,8 @@ function chartHover(e){
   const tip=document.getElementById('wtip'),d=new Date(best.t);
   tip.innerHTML=`${fmtW(best.v)}<span>${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}</span>`;
   tip.style.display='block';
+  tip.style.top=chartGeo.tipTop+'px';
+  l.setAttribute('y1',chartGeo.tipTop+tip.offsetHeight);
   const sx=px*r.width/chartGeo.W,half=tip.offsetWidth/2;
   tip.style.left=Math.min(r.width-half,Math.max(half,sx))+'px';
 }
