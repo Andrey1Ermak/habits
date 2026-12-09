@@ -71,7 +71,7 @@ tr.wrow .name{color:var(--navy)}
 .wtip{position:absolute;top:0;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
 .wtip span{font-weight:400;opacity:.8;margin-left:6px}
 .chead{flex-wrap:wrap}
-#wstat{text-align:right}
+#wstat{text-align:left}
 #wstat .wk{white-space:nowrap}
 #gList{max-height:58vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
 .grow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -93,7 +93,7 @@ button.due{color:var(--miss);border-color:var(--miss)}
 </header>
 <div class="wrap" id="wrap"><table id="grid"></table></div>
 <section class="chart">
-  <div class="chead"><span class="ctitle">Weight</span><span id="wstat"></span></div>
+  <div class="chead"><span id="wstat"></span></div>
   <div id="wplot"></div>
 </section>
 <div class="foot">
@@ -567,11 +567,12 @@ function drawChart(){
   }
   const last=pts[pts.length-1],first=pts[0],dlt=Math.round((last.v-first.v)*10)/10;
   const sgn=x=>`${x>0?'+':x<0?'−':'±'}${Math.abs(x)}`;
-  let st=`<b>${fmtW(last.v)}</b>`;
-  if(pts.length>1)st+=` · ${sgn(dlt)} since ${MON[new Date(first.t).getMonth()]} ${new Date(first.t).getDate()}${new Date(first.t).getFullYear()!==now.getFullYear()?', '+new Date(first.t).getFullYear():''}`;
+  // текущий вес и подпись «Weight» не показываем — они и так видны в строке веса таблицы
+  const parts=[];
+  if(pts.length>1)parts.push(`${sgn(dlt)} since ${MON[new Date(first.t).getMonth()]} ${new Date(first.t).getDate()}${new Date(first.t).getFullYear()!==now.getFullYear()?', '+new Date(first.t).getFullYear():''}`);
   const wk=weekDelta(pts);
-  st+=` · <span class="wk">${wk.d==null?'—':sgn(wk.d)} ${wk.lab}</span>`;
-  stat.innerHTML=st;
+  parts.push(`<span class="wk">${wk.d==null?'—':sgn(wk.d)} ${wk.lab}</span>`);
+  stat.innerHTML=parts.join(' · ');
   const W=Math.max(240,box.clientWidth),H=CHART_H;
   const m={l:34,r:12,t:14,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
   let t0=first.t,t1=last.t;
