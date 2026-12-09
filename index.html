@@ -69,12 +69,14 @@ tr.wrow td{border-top:2px solid var(--navy)}
 tr.wrow .name{color:var(--navy)}
 .chart{position:relative;margin:8px 4px 0;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 /* динамика веса — мелкая справка в правом верхнем углу графика */
-.chead{position:absolute;top:12px;right:0;z-index:1;pointer-events:none}
+.chead{position:absolute;z-index:1;pointer-events:none}
 .ctitle{font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.06em;font-size:14px;flex:1}
-#wstat{display:flex;flex-direction:column;align-items:flex-end;gap:1px;background:rgba(255,255,255,.85);padding:2px 0 2px 6px}
-.ws{display:flex;align-items:baseline;gap:5px;white-space:nowrap;line-height:1.2}
+/* без подложки: белый ореол вокруг букв, чтобы линии графика под ними не мешали */
+#wstat{display:grid;grid-template-columns:auto auto;column-gap:6px;row-gap:1px;align-items:baseline;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.ws{display:contents}
+.ws small,.ws b{white-space:nowrap;line-height:1.2}
 .ws small{font-size:10px;color:var(--muted)}
-.ws b{font-size:12px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.ws b{text-align:right;font-size:12px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
 .ws b.good{color:var(--ok)}.ws b.bad{color:var(--miss)}
 #wplot{position:relative;margin-top:0}
 #wplot svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -602,7 +604,8 @@ function drawChart(){
     parts.push(left<0.05?tile('✓','goal reached','good'):tile(fmtW(left),`to ${fmtW(target)}`,''));
   }
   stat.innerHTML=parts.join('');
-  stat.parentElement.style.right=(8+6)+'px';
+  // справка — в левом нижнем углу поля графика
+  stat.parentElement.style.left=(28+6)+'px';stat.parentElement.style.bottom=(24+6)+'px';
   const W=Math.max(240,box.clientWidth),H=CHART_H+chartExtra;
   const m={l:28,r:8,t:5,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
   let t0=first.t,t1=last.t;
@@ -650,9 +653,9 @@ function drawChart(){
     if(!tOut){
       const ty=Yp(target).toFixed(1);
       g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${ty}" y2="${ty}" stroke="var(--ok)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-      g+=`<text x="${m.l+6}" y="${+ty-5}" text-anchor="start" style="fill:var(--ok);font-weight:700">goal ${fmtW(target)}</text>`;
+      g+=`<text x="${W-m.r}" y="${+ty-5}" text-anchor="end" style="fill:var(--ok);font-weight:700">goal ${fmtW(target)}</text>`;
     }else{
-      g+=`<text x="${m.l+6}" y="${tOut<0?H-m.b-6:m.t+8}" text-anchor="start" style="fill:var(--ok);font-weight:700">goal ${fmtW(target)} ${tOut<0?'↓':'↑'}</text>`;
+      g+=`<text x="${W-m.r}" y="${tOut<0?H-m.b-6:m.t+8}" text-anchor="end" style="fill:var(--ok);font-weight:700">goal ${fmtW(target)} ${tOut<0?'↓':'↑'}</text>`;
     }
   }
   // главное — линия тренда; дневные взвешивания бледнее (они скачут от воды и соли)
@@ -671,6 +674,11 @@ function drawChart(){
   g+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="whit"/>`;
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg><div class="wtip" id="wtip"></div>`;
   chartGeo={X,Yp,W,tr};
+  // если пунктир цели проходит через справку внизу слева — поднимаем справку над ним
+  {
+    const ch=stat.parentElement,lb=target&&!tOut?H-Yp(target):-1;
+    ch.style.bottom=(lb>=m.b&&lb<m.b+6+ch.offsetHeight+4?lb+5:m.b+6)+'px';
+  }
   const svg=box.querySelector('svg');
   svg.addEventListener('pointerdown',chartHover);
   svg.addEventListener('pointermove',chartHover);
