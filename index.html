@@ -19,7 +19,7 @@
 html,body{touch-action:manipulation;margin:0;background:var(--bg);color:var(--text);font:15px var(--font);height:100%;overscroll-behavior:none}
 body{display:flex;flex-direction:column;overflow:hidden;height:100vh;height:100dvh}
 header,.chart,.foot{flex:none}
-header{padding:calc(env(safe-area-inset-top) + 14px) 16px 0}
+header{padding:calc(env(safe-area-inset-top) + 14px + var(--gap,0px)) 16px 0}
 .titlebar{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:4px double var(--navy)}
 header h1{font-size:min(24px,5.2vw);white-space:nowrap;font-weight:800;letter-spacing:.01em;margin:0;flex:1;color:var(--navy);text-transform:uppercase}
 button{background:#fff;color:var(--navy);border:1.5px solid var(--navy);border-radius:2px;padding:7px 12px;font:700 13px var(--font);letter-spacing:.06em;text-transform:uppercase}
@@ -421,7 +421,7 @@ function updateCell(h,d){
 }
 
 // ===== Подгонка таблицы: все строки всегда на экране, ячейка квадратная =====
-const CELL_MAX=48,CELL_MIN=20;
+const CELL_MAX=48,CELL_MIN=20,GAP_MAX=60; // GAP_MAX: если привычек мало, не сдвигаем всё слишком низко
 function setCellSize(c){
   const r=document.documentElement.style;
   r.setProperty('--cell',c+'px');
@@ -431,7 +431,12 @@ function setCellSize(c){
 }
 function fitTable(){
   const w=document.getElementById('wrap'),g=document.getElementById('grid');
-  const avail=w.clientHeight;
+  // --gap: остаток высоты, который таблица не заняла. Отдаём его сверху (над месяцем),
+  // чтобы таблица стояла вплотную к графику веса. Считаем от общей высоты (wrap + прежний gap),
+  // поэтому повторный вызов из ResizeObserver даёт тот же результат — без циклов.
+  const root=document.documentElement;
+  const gap0=parseFloat(root.style.getPropertyValue('--gap'))||0;
+  const avail=w.clientHeight+gap0;
   const rows=g.tBodies[0]?g.tBodies[0].rows.length:1;
   // первая оценка: строки + шапка (~0.86 строки) + рамки
   let c=Math.floor((avail-rows-4)/(rows+0.86));
@@ -440,7 +445,10 @@ function fitTable(){
   // уточнение по факту: уменьшаем, пока таблица не влезет
   while(c>CELL_MIN&&g.offsetHeight>avail){c--;setCellSize(c)}
   // крайний случай (очень много привычек) — разрешаем прокрутку, а не обрезаем
-  w.classList.toggle('tight',g.offsetHeight>avail);
+  const tight=g.offsetHeight>avail;
+  w.classList.toggle('tight',tight);
+  const gap=tight?0:Math.min(GAP_MAX,Math.max(0,avail-g.offsetHeight));
+  if(Math.abs(gap-gap0)>0.5)root.style.setProperty('--gap',gap+'px');
 }
 
 // ===== Вес: обязательная строка, нельзя удалить или переместить =====
