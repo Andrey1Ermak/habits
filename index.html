@@ -19,7 +19,7 @@
 html,body{touch-action:manipulation;margin:0;background:var(--bg);color:var(--text);font:15px var(--font);height:100%;overscroll-behavior:none}
 body{display:flex;flex-direction:column;overflow:hidden;height:100vh;height:100dvh}
 header,.chart{flex:none}
-header{padding:calc(env(safe-area-inset-top) + 14px + var(--gap,0px)) 16px 0}
+header{padding:calc(env(safe-area-inset-top) + 6px + var(--gap,0px)) 16px 0}
 .titlebar{display:flex;align-items:center;gap:2px;padding-bottom:8px;border-bottom:4px double var(--navy)}
 header h1{font-size:min(24px,4.7vw);white-space:nowrap;font-weight:800;letter-spacing:.01em;margin:0 6px 0 0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--navy);text-transform:uppercase}
 button{background:#fff;color:var(--navy);border:1.5px solid var(--navy);border-radius:2px;padding:7px 12px;font:700 13px var(--font);letter-spacing:.06em;text-transform:uppercase}
@@ -67,7 +67,7 @@ dialog .check input{width:22px;height:22px;margin:0;flex:none;accent-color:var(-
 button:disabled{opacity:.3}
 tr.wrow td{border-top:2px solid var(--navy)}
 tr.wrow .name{color:var(--navy)}
-.chart{position:relative;margin:10px 16px 0;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+.chart{position:relative;margin:8px 4px 0;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 /* динамика веса — мелкая справка в правом верхнем углу графика */
 .chead{position:absolute;top:2px;right:0;z-index:1;pointer-events:none}
 .ctitle{font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.06em;font-size:14px;flex:1}
@@ -431,7 +431,8 @@ function updateCell(h,d){
 }
 
 // ===== Подгонка таблицы: все строки всегда на экране, ячейка квадратная =====
-const CELL_MAX=48,CELL_MIN=20,GAP_MAX=60; // GAP_MAX: если привычек мало, не сдвигаем всё слишком низко
+const CELL_MAX=48,CELL_MIN=20,GAP_MAX=60,EXTRA_MAX=140;
+let chartExtra=0; // сколько свободной высоты отдано графику // GAP_MAX: если привычек мало, не сдвигаем всё слишком низко
 function setCellSize(c){
   const r=document.documentElement.style;
   r.setProperty('--cell',c+'px');
@@ -445,8 +446,8 @@ function fitTable(){
   // чтобы таблица стояла вплотную к графику веса. Считаем от общей высоты (wrap + прежний gap),
   // поэтому повторный вызов из ResizeObserver даёт тот же результат — без циклов.
   const root=document.documentElement;
-  const gap0=parseFloat(root.style.getPropertyValue('--gap'))||0;
-  const avail=w.clientHeight+gap0;
+  const gap0=parseFloat(root.style.getPropertyValue('--gap'))||0,ex0=chartExtra;
+  const avail=w.clientHeight+gap0+ex0;
   const rows=g.tBodies[0]?g.tBodies[0].rows.length:1;
   // первая оценка: строки + шапка (~0.86 строки) + рамки
   let c=Math.floor((avail-rows-4)/(rows+0.86));
@@ -457,8 +458,11 @@ function fitTable(){
   // крайний случай (очень много привычек) — разрешаем прокрутку, а не обрезаем
   const tight=g.offsetHeight>avail;
   w.classList.toggle('tight',tight);
-  const gap=tight?0:Math.min(GAP_MAX,Math.max(0,avail-g.offsetHeight));
+  // остаток высоты: сначала растёт график (до EXTRA_MAX), что не влезло — сверху над месяцем
+  const left=tight?0:Math.max(0,avail-g.offsetHeight);
+  const ex=Math.floor(Math.min(EXTRA_MAX,left)),gap=Math.min(GAP_MAX,left-ex);
   if(Math.abs(gap-gap0)>0.5)root.style.setProperty('--gap',gap+'px');
+  if(ex!==ex0){chartExtra=ex;drawChart()}
 }
 
 // ===== Вес: обязательная строка, нельзя удалить или переместить =====
@@ -575,7 +579,7 @@ function drawChart(){
   const box=document.getElementById('wplot'),stat=document.getElementById('wstat');
   const pts=weightPoints();chartPts=pts;
   if(!pts.length){
-    box.innerHTML='<div class="wempty" style="height:'+CHART_H+'px;box-sizing:border-box;padding-top:105px">Tap a cell in the Weight row to log your weight</div>';
+    box.innerHTML='<div class="wempty" style="height:'+(CHART_H+chartExtra)+'px;box-sizing:border-box;padding-top:'+Math.round((CHART_H+chartExtra)/2-15)+'px">Tap a cell in the Weight row to log your weight</div>';
     stat.textContent='';chartGeo=null;return;
   }
   const last=pts[pts.length-1],first=pts[0],dlt=Math.round((last.v-first.v)*10)/10;
@@ -598,13 +602,14 @@ function drawChart(){
     parts.push(left<0.05?tile('✓','goal reached','good'):tile(fmtW(left),`to ${fmtW(target)}`,''));
   }
   stat.innerHTML=parts.join('');
-  const W=Math.max(240,box.clientWidth),H=CHART_H;
-  const m={l:34,r:12,t:14,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  stat.parentElement.style.right=(8+6)+'px';
+  const W=Math.max(240,box.clientWidth),H=CHART_H+chartExtra;
+  const m={l:28,r:8,t:14,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
   let t0=first.t,t1=last.t;
   if(t1===t0){t0-=DAY;t1+=DAY}
   // линия тренда: сглаживание подстраивается под длину периода
   const tr=trendModel(pts,first.t,last.t);
-  const pwEst=Math.max(240,box.clientWidth)-46;
+  const pwEst=Math.max(240,box.clientWidth)-36;
   const nT=Math.min(200,Math.max(24,Math.floor(pwEst/3)));
   const tcurve=tr?Array.from({length:nT+1},(_,i)=>{const t=first.t+(last.t-first.t)*i/nT;return{t,v:tr(t)}}):null;
   const allV=pts.map(p=>p.v).concat(tcurve?tcurve.map(p=>p.v):[]);
@@ -618,11 +623,12 @@ function drawChart(){
     else tOut=target<lo?-1:1;
   }
   const pad0=Math.max((hi-lo)*0.07,0.3);lo-=pad0;hi+=pad0;
-  const step=niceStep((hi-lo)/5);
+  if(Math.floor(hi)<lo)lo=Math.floor(lo); // хотя бы одна целая отметка на оси
+  const step=Math.max(1,niceStep((hi-lo)/6)); // только целые килограммы
   const X=t=>m.l+(t-t0)/(t1-t0)*pw,Yp=v=>m.t+(hi-v)/(hi-lo)*ph;
   let g='';
   // ось Y: горизонтальные линии сетки
-  const dec=Math.abs(step-Math.round(step))>1e-9?1:0;
+  const dec=0;
   for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step){
     const y=Yp(v).toFixed(1);
     g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;
@@ -682,7 +688,7 @@ function chartHover(e){
   const l=document.getElementById('wcl');l.setAttribute('x1',px);l.setAttribute('x2',px);
   const c=document.getElementById('wcc');c.setAttribute('cx',px);c.setAttribute('cy',py);
   const tip=document.getElementById('wtip'),d=new Date(best.t);
-  tip.innerHTML=`${fmtW(best.v)}<span>${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}</span>`+(chartGeo.tr?`<span>trend ${fmtW(chartGeo.tr(best.t))}</span>`:'');
+  tip.innerHTML=`${fmtW(best.v)}<span>${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}</span>`;
   tip.style.display='block';
   const sx=px*r.width/chartGeo.W,half=tip.offsetWidth/2;
   tip.style.left=Math.min(r.width-half,Math.max(half,sx))+'px';
