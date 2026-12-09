@@ -605,10 +605,10 @@ function drawChart(){
   }
   stat.innerHTML=parts.join('');
   // справка — в левом нижнем углу поля графика
-  stat.parentElement.style.left=(8+26)+'px'; // правее колонки подписей оси Y
+  stat.parentElement.style.left='auto';stat.parentElement.style.right='8px'; // по правому краю поля графика
   const W=Math.max(240,box.clientWidth),H=CHART_H+chartExtra;
   // подписи оси Y внутри поля — поля слева и справа одинаковые
-  const m={l:8,r:8,t:5,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const m={l:8,r:8,t:20,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
   let t0=first.t,t1=last.t;
   if(t1===t0){t0-=DAY;t1+=DAY}
   // линия тренда: сглаживание подстраивается под длину периода
@@ -629,6 +629,7 @@ function drawChart(){
   if(lo-Math.floor(lo)<=snap)lo=Math.floor(lo);
   if(Math.floor(hi)<lo)lo=Math.floor(lo); // хотя бы одна целая отметка на оси
   const step=Math.max(1,niceStep((hi-lo)/6)); // только целые килограммы
+  hi=Math.ceil(hi/step-1e-9)*step; // верхняя линия сетки — всегда по верхнему краю
   const X=t=>m.l+(t-t0)/(t1-t0)*pw,Yp=v=>m.t+(hi-v)/(hi-lo)*ph;
   let g='';
   // ось Y: горизонтальные линии сетки
@@ -636,7 +637,7 @@ function drawChart(){
   for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step){
     const y=Yp(v).toFixed(1);
     g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;
-    const ly=+y-4>=m.t+10?+y-4:+y+12;topLab=ly;
+    const ly=+y-4;topLab=ly; // подпись над линией; у верхней — в поле над графиком, рядом со справкой
     g+=`<text x="${m.l+3}" y="${ly}" text-anchor="start">${v.toFixed(dec)}</text>`;
   }
   // ось X: столько подписей, сколько помещается (~1 на 58px)
@@ -666,7 +667,7 @@ function drawChart(){
   g+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="whit"/>`;
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg><div class="wtip" id="wtip"></div>`;
   const gTop=Math.ceil(lo/step)*step+Math.floor((hi-Math.ceil(lo/step)*step)/step+1e-9)*step; // верхняя линия сетки
-  chartGeo={X,Yp,W,tr,tipTop:Math.max(topLab+7,(Yp(gTop)<m.t+30?Yp(gTop):m.t)+5)} // плашка — под строкой справки;
+  chartGeo={X,Yp,W,tr,tipTop:Yp(gTop)+5} // плашка — сразу под верхней линией;
   // справка — одной строкой, на одной линии с верхней подписью оси Y (базовые линии совпадают)
   {
     const ch=stat.parentElement,b=stat.querySelector('b');
