@@ -589,7 +589,8 @@ function drawChart(){
   // текущий вес не показываем — он и так виден в строке веса таблицы.
   // Показатели — крупное число + подпись под ним; зелёный — движение к цели (без цели — вниз)
   const target=getTarget();
-  const dir=target&&target>last.v?1:-1;
+  // направление цели — от первого взвешивания: цель ниже старта — худеем, выше — набираем
+  const dir=target&&target>first.v?1:-1;
   const cls=x=>x==null||!x?'':x*dir>0?'good':'bad';
   const tile=(v,lab,c)=>`<div class="ws"><small>${lab}</small><b class="${c}">${v}</b></div>`;
   const parts=[];
@@ -600,8 +601,8 @@ function drawChart(){
   const wk=weekDelta(pts);
   parts.push(tile(wk.d==null?'—':sgn(wk.d),wk.lab,cls(wk.d)));
   if(target){
-    const left=Math.round(Math.abs(last.v-target)*10)/10;
-    parts.push(left<0.05?tile('✓','goal reached','good'):tile(fmtW(left),`to ${fmtW(target)}`,''));
+    const left=Math.round((target-last.v)*dir*10)/10;   // >0 — ещё осталось, ≤0 — цель достигнута или перевыполнена
+    parts.push(left<=0?tile('✓','goal reached','good'):tile(fmtW(left),`to ${fmtW(target)}`,''));
   }
   stat.innerHTML=parts.join('');
   // справка — в левом нижнем углу поля графика
