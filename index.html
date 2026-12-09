@@ -619,18 +619,14 @@ function drawChart(){
   const tcurve=tr?Array.from({length:nT+1},(_,i)=>{const t=first.t+(last.t-first.t)*i/nT;return{t,v:tr(t)}}):null;
   const allV=pts.map(p=>p.v).concat(tcurve?tcurve.map(p=>p.v):[]);
   let lo=Math.min(...allV),hi=Math.max(...allV);
-  // шкала — по данным с небольшим запасом, без округления границ до «круглых» чисел:
-  // иначе сверху и снизу появляется пустая полоса и линия сплющивается
-  // небольшой запас; если до ближайшего целого рукой подать — край шкалы прямо на нём,
-  // тогда верхняя/нижняя линия сетки (84, 83…) стоит по краю и сверху нет пустой полосы
+  // шкала симметричная: верх — всегда линия сетки (ближайшая отметка выше данных),
+  // а снизу от самой низкой точки до дна ровно столько же, сколько сверху от самой высокой до верхней линии
+  const dLo=lo,dHi=hi;
   if(hi-lo<0.2){lo-=0.3;hi+=0.3}
-  const phE=H-m.t-m.b,pad0=(hi-lo)*8/phE;lo-=pad0;hi+=pad0;   // запас ~8px
-  const snap=Math.min(0.3,(hi-lo)*0.3);
-  if(Math.ceil(hi)-hi<=snap)hi=Math.ceil(hi);
-  if(lo-Math.floor(lo)<=snap)lo=Math.floor(lo);
-  if(Math.floor(hi)<lo)lo=Math.floor(lo); // хотя бы одна целая отметка на оси
+  const phE=H-m.t-m.b,pad0=(hi-lo)*8/phE;lo-=pad0;hi+=pad0;   // минимальный запас ~8px
   const step=Math.max(1,niceStep((hi-lo)/6)); // только целые килограммы
-  hi=Math.ceil(hi/step-1e-9)*step; // верхняя линия сетки — всегда по верхнему краю
+  hi=Math.ceil(hi/step-1e-9)*step;
+  lo=dLo-(hi-dHi);
   const X=t=>m.l+(t-t0)/(t1-t0)*pw,Yp=v=>m.t+(hi-v)/(hi-lo)*ph;
   let g='';
   // ось Y: горизонтальные линии сетки
