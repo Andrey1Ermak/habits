@@ -76,7 +76,7 @@ tr.wrow .name{color:var(--navy)}
 .ws{display:flex;gap:4px;align-items:baseline}
 .ws small,.ws b{white-space:nowrap;line-height:1.2}
 .ws small{font-size:10px;color:var(--muted)}
-.ws b{font-size:12px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.ws b{font-size:12px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
 .ws b.good{color:var(--ok)}.ws b.bad{color:var(--miss)}
 #wplot{position:relative;margin-top:0}
 #wplot svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -557,7 +557,11 @@ function trendModel(pts,t0,t1){
     if(!sw)return NaN;
     const det=sw*sxx-sx*sx;
     // значение прямой в точке t; если наклон не определить — взвешенное среднее
-    return det>1e-9*sw*sw?(sxx*sy-sx*sxy)/det:sy/sw;
+    // у краёв данных окно одностороннее, и прямая «додумывает» наклон — линия ныряет/взлетает.
+    // Чем однобокее окно (|sx/sw| → 1 на самом краю), тем сильнее тянем к взвешенному среднему
+    const lin=det>1e-9*sw*sw?(sxx*sy-sx*sxy)/det:sy/sw,mean=sy/sw;
+    const a=Math.min(1,Math.abs(sx/sw))*0.5;
+    return lin*(1-a)+mean*a;
   };
 }
 // Изменение за календарную неделю пн → вс: последнее взвешивание недели минус первое.
