@@ -67,18 +67,20 @@ dialog .check input{width:22px;height:22px;margin:0;flex:none;accent-color:var(-
 button:disabled{opacity:.3}
 tr.wrow td{border-top:2px solid var(--navy)}
 tr.wrow .name{color:var(--navy)}
-.chart{margin:10px 16px 0;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
-.chead{display:flex;gap:22px;padding:2px 0 0}
+.chart{position:relative;margin:10px 16px 0;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+/* динамика веса — мелкая справка в правом верхнем углу графика */
+.chead{position:absolute;top:2px;right:0;z-index:1;pointer-events:none}
 .ctitle{font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.06em;font-size:14px;flex:1}
-#wstat{display:flex;gap:22px}
-.ws b{display:block;font-size:17px;font-weight:800;line-height:1.1;color:var(--navy);font-variant-numeric:tabular-nums}
+#wstat{display:flex;flex-direction:column;align-items:flex-end;gap:1px;background:rgba(255,255,255,.85);padding:2px 0 2px 6px}
+.ws{display:flex;align-items:baseline;gap:5px;white-space:nowrap;line-height:1.2}
+.ws small{font-size:10px;color:var(--muted)}
+.ws b{font-size:12px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
 .ws b.good{color:var(--ok)}.ws b.bad{color:var(--miss)}
-.ws small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:2px;white-space:nowrap}
-#wplot{position:relative;margin-top:2px}
+#wplot{position:relative;margin-top:0}
 #wplot svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #wplot svg text{font-family:var(--font);fill:var(--muted);font-size:11px}
 .wempty{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
-.wtip{position:absolute;top:0;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
+.wtip{position:absolute;top:0;z-index:2;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
 .wtip span{font-weight:400;opacity:.8;margin-left:6px}
 #gList{max-height:58vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
 .grow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -583,7 +585,7 @@ function drawChart(){
   const target=getTarget();
   const dir=target&&target>last.v?1:-1;
   const cls=x=>x==null||!x?'':x*dir>0?'good':'bad';
-  const tile=(v,lab,c)=>`<div class="ws"><b class="${c}">${v}</b><small>${lab}</small></div>`;
+  const tile=(v,lab,c)=>`<div class="ws"><small>${lab}</small><b class="${c}">${v}</b></div>`;
   const parts=[];
   if(pts.length>1){
     const fd=new Date(first.t);
