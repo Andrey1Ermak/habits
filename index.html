@@ -72,11 +72,11 @@ tr.wrow .name{color:var(--navy)}
 .chead{position:absolute;z-index:1;pointer-events:none}
 .ctitle{font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.06em;font-size:14px;flex:1}
 /* без подложки: белый ореол вокруг букв, чтобы линии графика под ними не мешали */
-#wstat{display:grid;grid-template-columns:auto auto;column-gap:6px;row-gap:1px;align-items:baseline;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
-.ws{display:contents}
+#wstat{display:flex;gap:12px;align-items:baseline;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.ws{display:flex;gap:4px;align-items:baseline}
 .ws small,.ws b{white-space:nowrap;line-height:1.2}
 .ws small{font-size:10px;color:var(--muted)}
-.ws b{text-align:right;font-size:12px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.ws b{font-size:12px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
 .ws b.good{color:var(--ok)}.ws b.bad{color:var(--miss)}
 #wplot{position:relative;margin-top:0}
 #wplot svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -632,11 +632,12 @@ function drawChart(){
   const X=t=>m.l+(t-t0)/(t1-t0)*pw,Yp=v=>m.t+(hi-v)/(hi-lo)*ph;
   let g='';
   // ось Y: горизонтальные линии сетки
-  const dec=0;
+  const dec=0;let topLab=m.t+12;
   for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step){
     const y=Yp(v).toFixed(1);
     g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;
-    g+=`<text x="${m.l+3}" y="${+y-4>=m.t+10?+y-4:+y+12}" text-anchor="start">${v.toFixed(dec)}</text>`;
+    const ly=+y-4>=m.t+10?+y-4:+y+12;topLab=ly;
+    g+=`<text x="${m.l+3}" y="${ly}" text-anchor="start">${v.toFixed(dec)}</text>`;
   }
   // ось X: столько подписей, сколько помещается (~1 на 58px)
   const ticks=xTicks(t0,t1,Math.max(2,Math.floor(pw/58)));
@@ -665,14 +666,13 @@ function drawChart(){
   g+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="whit"/>`;
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg><div class="wtip" id="wtip"></div>`;
   const gTop=Math.ceil(lo/step)*step+Math.floor((hi-Math.ceil(lo/step)*step)/step+1e-9)*step; // верхняя линия сетки
-  chartGeo={X,Yp,W,tr,tipTop:(Yp(gTop)<m.t+30?Yp(gTop):m.t)+5};
-  // если пунктир цели проходит через справку внизу слева — поднимаем справку над ним
+  chartGeo={X,Yp,W,tr,tipTop:Math.max(topLab+7,(Yp(gTop)<m.t+30?Yp(gTop):m.t)+5)} // плашка — под строкой справки;
+  // справка — одной строкой, на одной линии с верхней подписью оси Y (базовые линии совпадают)
   {
-    const ch=stat.parentElement,lb=-1;
-    // считаем от верха поля графика: снизу у секции есть отступ под «полоску» iPhone, он сдвигал справку на ось дат
-    const fromBottom=lb>=m.b&&lb<m.b+6+ch.offsetHeight+4?lb+5:m.b+6;
-    ch.style.bottom='auto';
-    ch.style.top=(box.offsetTop+H-fromBottom-ch.offsetHeight)+'px';
+    const ch=stat.parentElement,b=stat.querySelector('b');
+    ch.style.bottom='auto';ch.style.top='0px';
+    const base=b?b.getBoundingClientRect().bottom-ch.getBoundingClientRect().top-3:12;
+    ch.style.top=(box.offsetTop+topLab-base)+'px';
   }
   const svg=box.querySelector('svg');
   svg.addEventListener('pointerdown',chartHover);
