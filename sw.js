@@ -1,6 +1,6 @@
 // Приложение открывается без интернета. Сначала пробуем сеть, чтобы обновления
 // приходили сразу; кэш — если сети нет или она не ответила за 3 секунды.
-const CACHE='habits-shell-v9';
+const CACHE='habits-shell-v10';
 const FILES=['./','manifest.json','icon-180.png','icon-512.png'];
 
 self.addEventListener('install',e=>{

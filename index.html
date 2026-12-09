@@ -18,12 +18,21 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{touch-action:manipulation;margin:0;background:var(--bg);color:var(--text);font:15px var(--font);height:100%;overscroll-behavior:none}
 body{display:flex;flex-direction:column;overflow:hidden;height:100vh;height:100dvh}
-header,.chart,.foot{flex:none}
+header,.chart{flex:none}
 header{padding:calc(env(safe-area-inset-top) + 14px + var(--gap,0px)) 16px 0}
-.titlebar{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:4px double var(--navy)}
-header h1{font-size:min(24px,5.2vw);white-space:nowrap;font-weight:800;letter-spacing:.01em;margin:0;flex:1;color:var(--navy);text-transform:uppercase}
+.titlebar{display:flex;align-items:center;gap:2px;padding-bottom:8px;border-bottom:4px double var(--navy)}
+header h1{font-size:min(24px,4.7vw);white-space:nowrap;font-weight:800;letter-spacing:.01em;margin:0 6px 0 0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--navy);text-transform:uppercase}
 button{background:#fff;color:var(--navy);border:1.5px solid var(--navy);border-radius:2px;padding:7px 12px;font:700 13px var(--font);letter-spacing:.06em;text-transform:uppercase}
 header button{padding:4px 12px;font-size:18px}
+/* иконки действий в шапке: без рамки, чтобы не спорить со стрелками месяцев */
+header .ib{border:none;padding:0;width:31px;height:34px;display:inline-flex;align-items:center;justify-content:center;position:relative;flex:none}
+header .ib svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header .ib svg .f{fill:currentColor}
+#sync{position:absolute;right:-1px;bottom:3px;font:800 10px var(--font);line-height:1;background:#fff;padding:0 1px}
+#sync.err{color:var(--miss)}
+header .nav{display:inline-flex;margin-left:5px;flex:none}
+header .nav button{padding:4px 10px}
+header .nav button+button{border-left:none}
 .wrap{flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:12px 0 0}
 .wrap.tight{overflow-y:auto}
 table{border-collapse:separate;border-spacing:0}
@@ -32,7 +41,7 @@ thead th{font-size:min(11px,calc(var(--cell)*.26));color:#fff;background:var(--n
 thead th.we{background:var(--blue)}
 thead th.today{background:var(--red)}
 tbody tr:nth-child(even) td{background-color:var(--stripe)}
-td.today{box-shadow:inset 0 0 0 2px var(--red)}
+td.today{box-shadow:inset 0 0 0 999px rgba(140,28,28,.07)}
 .name{position:sticky;left:0;z-index:2;background:var(--bg);min-width:var(--name);width:var(--name);max-width:var(--name);text-align:left;padding:0 6px 0 12px;font-size:min(13px,calc(var(--cell)*.34));font-weight:700;cursor:pointer}
 .name .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;width:calc(var(--name) - 18px);overflow:hidden;line-height:1.15}
 thead .name{z-index:3;background:var(--navy)}
@@ -43,7 +52,6 @@ thead .prev{z-index:3;background:var(--navy);text-transform:uppercase;letter-spa
 .name.risk{color:var(--miss)}
 .prev .n{display:block;color:var(--muted);font-size:min(10px,calc(var(--cell)*.23));line-height:1.1}
 td.c{cursor:pointer}
-.foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px)}
 dialog{background:#fff;color:var(--text);border:none;border-top:4px solid var(--navy);border-radius:2px;width:min(92vw,360px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(27,53,94,.35)}
 button:focus,button:focus-visible{outline:none}
@@ -59,20 +67,19 @@ dialog .check input{width:22px;height:22px;margin:0;flex:none;accent-color:var(-
 button:disabled{opacity:.3}
 tr.wrow td{border-top:2px solid var(--navy)}
 tr.wrow .name{color:var(--navy)}
-.chart{margin:10px 16px 0}
-.chead{display:flex;align-items:baseline;gap:10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.chart{margin:10px 16px 0;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+.chead{display:flex;gap:22px;padding:2px 0 0}
 .ctitle{font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.06em;font-size:14px;flex:1}
-#wstat{font-size:13px;color:var(--muted)}
-#wstat b{color:var(--text);font-size:15px}
-#wplot{position:relative;margin-top:6px}
+#wstat{display:flex;gap:22px}
+.ws b{display:block;font-size:17px;font-weight:800;line-height:1.1;color:var(--navy);font-variant-numeric:tabular-nums}
+.ws b.good{color:var(--ok)}.ws b.bad{color:var(--miss)}
+.ws small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:2px;white-space:nowrap}
+#wplot{position:relative;margin-top:2px}
 #wplot svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #wplot svg text{font-family:var(--font);fill:var(--muted);font-size:11px}
 .wempty{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
 .wtip{position:absolute;top:0;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
 .wtip span{font-weight:400;opacity:.8;margin-left:6px}
-.chead{flex-wrap:wrap}
-#wstat{text-align:left}
-#wstat .wk{white-space:nowrap}
 #gList{max-height:58vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
 .grow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
 .grow .gn{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.2}
@@ -87,8 +94,10 @@ button.due{color:var(--miss);border-color:var(--miss)}
 <header>
   <div class="titlebar">
     <h1 id="title"></h1>
-    <button id="prev">‹</button>
-    <button id="next">›</button>
+    <button id="add" class="ib" aria-label="Add habit"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button id="goalsBtn" class="ib" aria-label="Goals"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" class="f"/></svg></button>
+    <button id="syncBtn" class="ib" aria-label="Sync"><svg viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5z"/></svg><span id="sync"></span></button>
+    <span class="nav"><button id="prev">‹</button><button id="next">›</button></span>
   </div>
 </header>
 <div class="wrap" id="wrap"><table id="grid"></table></div>
@@ -96,12 +105,6 @@ button.due{color:var(--miss);border-color:var(--miss)}
   <div class="chead"><span id="wstat"></span></div>
   <div id="wplot"></div>
 </section>
-<div class="foot">
-  <button id="add">+ Habit</button>
-  <button id="goalsBtn">Goals</button>
-  <button id="syncBtn">Sync</button>
-  <span id="sync" style="cursor:pointer;padding:6px 4px;align-self:center;color:var(--muted);font-size:13px"></span>
-</div>
 
 <div class="toast" id="toast"></div>
 
@@ -216,7 +219,12 @@ const save=()=>{
   if(syncUrl){setPending(true);setStatus('☁︎ •');clearTimeout(pushTimer);pushTimer=setTimeout(()=>sync(),1200)}
 };
 let lastErr='';
-function setStatus(t){const el=document.getElementById('sync');if(el)el.textContent=t}
+// значок на облаке: ✓ — всё в облаке, • — ждёт отправки, … — идёт, ✗ — ошибка, – — нет сети
+function setStatus(t){
+  const el=document.getElementById('sync');if(!el)return;
+  el.textContent=t.includes('offline')?'–':t.replace('☁︎','').trim();
+  el.classList.toggle('err',t.includes('✗'));
+}
 // Объединение двух копий: по каждой отметке и привычке побеждает более позднее изменение.
 // Ничего не удаляется целиком: отметки удалённых привычек остаются.
 function merge(a,b){
@@ -454,6 +462,9 @@ function fitTable(){
 // ===== Вес: обязательная строка, нельзя удалить или переместить =====
 // хранится как обычные отметки с id «w»: done=1 и val=число — так работает синхронизация
 const WID='w';
+// целевой вес: обычная отметка «w|target», done=4, val=вес — синхронизируется как всё остальное
+const TKEY=WID+'|target';
+const getTarget=()=>S.done[TKEY]===4&&Number(S.val[TKEY])>0?Number(S.val[TKEY]):0;
 const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
 function weightPoints(){
   const pts=[];
@@ -567,12 +578,24 @@ function drawChart(){
   }
   const last=pts[pts.length-1],first=pts[0],dlt=Math.round((last.v-first.v)*10)/10;
   const sgn=x=>`${x>0?'+':x<0?'−':'±'}${Math.abs(x)}`;
-  // текущий вес и подпись «Weight» не показываем — они и так видны в строке веса таблицы
+  // текущий вес не показываем — он и так виден в строке веса таблицы.
+  // Показатели — крупное число + подпись под ним; зелёный — движение к цели (без цели — вниз)
+  const target=getTarget();
+  const dir=target&&target>last.v?1:-1;
+  const cls=x=>x==null||!x?'':x*dir>0?'good':'bad';
+  const tile=(v,lab,c)=>`<div class="ws"><b class="${c}">${v}</b><small>${lab}</small></div>`;
   const parts=[];
-  if(pts.length>1)parts.push(`${sgn(dlt)} since ${MON[new Date(first.t).getMonth()]} ${new Date(first.t).getDate()}${new Date(first.t).getFullYear()!==now.getFullYear()?', '+new Date(first.t).getFullYear():''}`);
+  if(pts.length>1){
+    const fd=new Date(first.t);
+    parts.push(tile(sgn(dlt),`since ${MON[fd.getMonth()]} ${fd.getDate()}${fd.getFullYear()!==now.getFullYear()?' '+fd.getFullYear():''}`,cls(dlt)));
+  }
   const wk=weekDelta(pts);
-  parts.push(`<span class="wk">${wk.d==null?'—':sgn(wk.d)} ${wk.lab}</span>`);
-  stat.innerHTML=parts.join(' · ');
+  parts.push(tile(wk.d==null?'—':sgn(wk.d),wk.lab,cls(wk.d)));
+  if(target){
+    const left=Math.round(Math.abs(last.v-target)*10)/10;
+    parts.push(left<0.05?tile('✓','goal reached','good'):tile(fmtW(left),`to ${fmtW(target)}`,''));
+  }
+  stat.innerHTML=parts.join('');
   const W=Math.max(240,box.clientWidth),H=CHART_H;
   const m={l:34,r:12,t:14,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
   let t0=first.t,t1=last.t;
@@ -586,6 +609,12 @@ function drawChart(){
   let lo=Math.min(...allV),hi=Math.max(...allV);
   // шкала — по данным с небольшим запасом, без округления границ до «круглых» чисел:
   // иначе сверху и снизу появляется пустая полоса и линия сплющивается
+  let tOut=0;
+  if(target){
+    const r=Math.max(hi-lo,1);
+    if(target>=lo-r&&target<=hi+r){lo=Math.min(lo,target);hi=Math.max(hi,target)}
+    else tOut=target<lo?-1:1;
+  }
   const pad0=Math.max((hi-lo)*0.07,0.3);lo-=pad0;hi+=pad0;
   const step=niceStep((hi-lo)/5);
   const X=t=>m.l+(t-t0)/(t1-t0)*pw,Yp=v=>m.t+(hi-v)/(hi-lo)*ph;
@@ -608,17 +637,28 @@ function drawChart(){
   }
   g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--muted)" stroke-width="1"/>`;
   const line=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Yp(p.v).toFixed(1)).join(' ');
+  // цель — пунктир с подписью справа; если она далеко за шкалой — только подпись со стрелкой у края
+  if(target){
+    if(!tOut){
+      const ty=Yp(target).toFixed(1);
+      g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${ty}" y2="${ty}" stroke="var(--ok)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+      g+=`<text x="${m.l+6}" y="${+ty-5}" text-anchor="start" style="fill:var(--ok);font-weight:700">goal ${fmtW(target)}</text>`;
+    }else{
+      g+=`<text x="${m.l+6}" y="${tOut<0?H-m.b-6:m.t+8}" text-anchor="start" style="fill:var(--ok);font-weight:700">goal ${fmtW(target)} ${tOut<0?'↓':'↑'}</text>`;
+    }
+  }
+  // главное — линия тренда; дневные взвешивания бледнее (они скачут от воды и соли)
+  const tl=tcurve?tcurve.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Yp(p.v).toFixed(1)).join(' '):null;
   if(pts.length>1){
-    g+=`<path d="${line} L${X(last.t).toFixed(1)} ${H-m.b} L${X(first.t).toFixed(1)} ${H-m.b}Z" fill="var(--navy)" fill-opacity=".07"/>`;
-    g+=`<path d="${line}" fill="none" stroke="var(--navy)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const main=tl||line,a=tcurve?tcurve[0]:first,b=tcurve?tcurve[tcurve.length-1]:last;
+    g+=`<path d="${main} L${X(b.t).toFixed(1)} ${H-m.b} L${X(a.t).toFixed(1)} ${H-m.b}Z" fill="var(--navy)" fill-opacity=".06"/>`;
+    g+=`<path d="${line}" fill="none" stroke="var(--navy)" stroke-opacity="${tl?.28:1}" stroke-width="${tl?1.5:2}" stroke-linejoin="round" stroke-linecap="round"/>`;
   }
-  if(tcurve){
-    const tl=tcurve.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Yp(p.v).toFixed(1)).join(' ');
-    g+=`<path d="${tl}" fill="none" stroke="var(--red)" stroke-opacity=".5" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-  }
-  // точки — пока их немного; при густых данных остаётся только линия
+  if(tl)g+=`<path d="${tl}" fill="none" stroke="var(--navy)" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>`;
+  // точки — пока их немного; при густых данных остаётся только последняя
   const dots=pts.length<=pw/10;
-  for(const p of dots?pts:[last])g+=`<circle cx="${X(p.t).toFixed(1)}" cy="${Yp(p.v).toFixed(1)}" r="${dots&&p!==last?3:4}" fill="var(--navy)" stroke="#fff" stroke-width="1.5"/>`;
+  for(const p of dots?pts:[])if(p!==last)g+=`<circle cx="${X(p.t).toFixed(1)}" cy="${Yp(p.v).toFixed(1)}" r="2.5" fill="#9AA9BF"/>`;
+  g+=`<circle cx="${X(last.t).toFixed(1)}" cy="${Yp(last.v).toFixed(1)}" r="4" fill="var(--navy)" stroke="#fff" stroke-width="1.5"/>`;
   g+=`<g id="wcross" style="display:none"><line id="wcl" y1="${m.t}" y2="${H-m.b}" stroke="var(--navy)" stroke-width="1" stroke-dasharray="3 3"/><circle id="wcc" r="5" fill="var(--red)" stroke="#fff" stroke-width="2"/></g>`;
   g+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="whit"/>`;
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg><div class="wtip" id="wtip"></div>`;
@@ -875,11 +915,15 @@ document.getElementById('goalsBtn').onclick=()=>{
   const pY=M===0?Y-1:Y,pM=M===0?11:M-1;
   const mn=new Date(Y,M,1).toLocaleDateString('en-US',{month:'long'});
   document.getElementById('gTitle').textContent=`Goals · ${mn} ${Y}`;
-  gList.innerHTML=active().map(hb=>{
+  gList.innerHTML=(()=>{
+    const pts=weightPoints(),t=getTarget();
+    const sub=pts.length?`target · now ${fmtW(pts[pts.length-1].v)}`:'target';
+    return `<label class="grow"><span class="gn" style="color:var(--navy)">Weight<small>${sub}</small></span><input id="gW" type="text" inputmode="decimal" autocomplete="off" value="${t?fmtW(t):''}" placeholder="—"></label>`;
+  })()+active().map(hb=>{
     const g=getGoal(hb.id,Y,M),pg=getGoal(hb.id,pY,pM);
     const sub=hb.num?`total · now ${monthProgress(hb,Y,M)}`:`days of ${days} · now ${monthProgress(hb,Y,M)}`;
     return `<label class="grow"><span class="gn">${esc(hb.name)}<small>${sub}</small></span><input data-g="${hb.id}" data-prev="${pg||''}" type="text" inputmode="${hb.num?'decimal':'numeric'}" autocomplete="off" value="${g||''}" placeholder="${pg||'—'}"></label>`;
-  }).join('')||'<div class="wempty">No habits yet</div>';
+  }).join('');
   gDlg.showModal();
   if(document.activeElement)document.activeElement.blur();
 };
@@ -904,6 +948,15 @@ document.getElementById('gForm').addEventListener('submit',e=>{
     S.t[k]=nowSec();
     changed=true;
   }
+  {
+    const raw=document.getElementById('gW').value.trim().replace(',','.');
+    let v=raw===''?0:Math.round(Number(raw)*10)/10;
+    if(!isFinite(v)||v<0)v=0;
+    if(v!==getTarget()){
+      if(v){S.done[TKEY]=4;S.val[TKEY]=v}else{delete S.done[TKEY];delete S.val[TKEY]}
+      S.t[TKEY]=nowSec();changed=true;
+    }
+  }
   gDlg.close();
   if(changed){
     save();
@@ -915,7 +968,7 @@ document.getElementById('gForm').addEventListener('submit',e=>{
 const sDlg=document.getElementById('sDlg'),sUrl=document.getElementById('sUrl'),sErr=document.getElementById('sErr'),sPaste=document.getElementById('sPaste'),sOff=document.getElementById('sOff');
 document.getElementById('syncBtn').onclick=()=>{
   sUrl.value=syncUrl;
-  sErr.textContent='';
+  sErr.textContent=syncUrl&&lastErr?'Last sync failed: '+lastErr:syncUrl&&pending?'Some changes are not in the cloud yet — they are saved here and will upload automatically.':'';
   sOff.style.display=syncUrl?'':'none';
   sPaste.style.display=navigator.clipboard&&navigator.clipboard.readText?'':'none';
   sDlg.showModal();
@@ -950,7 +1003,7 @@ document.getElementById('sForm').addEventListener('submit',e=>{
   sync(!same);
 });
 
-document.getElementById('sync').onclick=()=>{if(lastErr)alert(lastErr);else if(pending)alert('Some changes are not in the cloud yet. They are saved on this device and will upload automatically.')};
+
 render();scrollToToday();
 sync();
 window.addEventListener('online',()=>sync());
