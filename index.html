@@ -67,7 +67,7 @@ dialog .check input{width:22px;height:22px;margin:0;flex:none;accent-color:var(-
 button:disabled{opacity:.3}
 tr.wrow td{border-top:2px solid var(--navy)}
 tr.wrow .name{color:var(--navy)}
-.chart{position:relative;margin:8px 4px 0;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+.chart{position:relative;margin:8px 4px 0;padding-bottom:6px} /* снизу как сбоку (~12px до края); подписи дат могут заходить в зону полоски iPhone — это не кнопки */
 /* динамика веса — мелкая справка в правом верхнем углу графика */
 .chead{position:absolute;z-index:1;pointer-events:none}
 .ctitle{font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.06em;font-size:14px;flex:1}
