@@ -69,7 +69,7 @@ tr.wrow td{border-top:2px solid var(--navy)}
 tr.wrow .name{color:var(--navy)}
 .chart{position:relative;margin:8px 4px 0;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 /* динамика веса — мелкая справка в правом верхнем углу графика */
-.chead{position:absolute;top:2px;right:0;z-index:1;pointer-events:none}
+.chead{position:absolute;top:12px;right:0;z-index:1;pointer-events:none}
 .ctitle{font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.06em;font-size:14px;flex:1}
 #wstat{display:flex;flex-direction:column;align-items:flex-end;gap:1px;background:rgba(255,255,255,.85);padding:2px 0 2px 6px}
 .ws{display:flex;align-items:baseline;gap:5px;white-space:nowrap;line-height:1.2}
@@ -80,7 +80,7 @@ tr.wrow .name{color:var(--navy)}
 #wplot svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #wplot svg text{font-family:var(--font);fill:var(--muted);font-size:11px}
 .wempty{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
-.wtip{position:absolute;top:0;z-index:2;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
+.wtip{position:absolute;top:14px;z-index:2;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
 .wtip span{font-weight:400;opacity:.8;margin-left:6px}
 #gList{max-height:58vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
 .grow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -604,7 +604,7 @@ function drawChart(){
   stat.innerHTML=parts.join('');
   stat.parentElement.style.right=(8+6)+'px';
   const W=Math.max(240,box.clientWidth),H=CHART_H+chartExtra;
-  const m={l:28,r:8,t:14,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const m={l:28,r:8,t:5,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
   let t0=first.t,t1=last.t;
   if(t1===t0){t0-=DAY;t1+=DAY}
   // линия тренда: сглаживание подстраивается под длину периода
