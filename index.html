@@ -605,7 +605,7 @@ function drawChart(){
   }
   stat.innerHTML=parts.join('');
   // справка — в левом нижнем углу поля графика
-  stat.parentElement.style.left=(28+6)+'px';stat.parentElement.style.bottom=(24+6)+'px';
+  stat.parentElement.style.left=(28+6)+'px';
   const W=Math.max(240,box.clientWidth),H=CHART_H+chartExtra;
   const m={l:28,r:8,t:5,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
   let t0=first.t,t1=last.t;
@@ -677,7 +677,10 @@ function drawChart(){
   // если пунктир цели проходит через справку внизу слева — поднимаем справку над ним
   {
     const ch=stat.parentElement,lb=target&&!tOut?H-Yp(target):-1;
-    ch.style.bottom=(lb>=m.b&&lb<m.b+6+ch.offsetHeight+4?lb+5:m.b+6)+'px';
+    // считаем от верха поля графика: снизу у секции есть отступ под «полоску» iPhone, он сдвигал справку на ось дат
+    const fromBottom=lb>=m.b&&lb<m.b+6+ch.offsetHeight+4?lb+5:m.b+6;
+    ch.style.bottom='auto';
+    ch.style.top=(box.offsetTop+H-fromBottom-ch.offsetHeight)+'px';
   }
   const svg=box.querySelector('svg');
   svg.addEventListener('pointerdown',chartHover);
