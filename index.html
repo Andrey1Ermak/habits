@@ -84,11 +84,18 @@ tr.wrow .name{color:var(--navy)}
 .wempty{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
 .wtip{position:absolute;top:0;z-index:2;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;white-space:nowrap;transform:translateX(-50%);display:none}
 .wtip span{font-weight:400;opacity:.8;margin-left:6px}
-#gList{max-height:58vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
+#gList{max-height:44vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
 .grow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
 .grow .gn{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.2}
 .grow .gn small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
 .grow input{width:84px;flex:none;text-align:right}
+/* цель по весу: «вес к дате», отдельно от месячных целей */
+.wgoal{display:flex;align-items:center;gap:10px}
+.wgoal input{flex:1 1 0;min-width:0;height:42px}
+.wgoal input[type=date]{flex-grow:1.7;-webkit-appearance:none;appearance:none}
+.wgoal input::-webkit-date-and-time-value{text-align:left}
+#gWSub{color:var(--muted);font-size:12px;margin:6px 0 20px}
+#gWSub.err{color:var(--miss)}
 button.due{color:var(--miss);border-color:var(--miss)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 64px);transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 14px;border-radius:2px;font-size:14px;font-weight:700;width:max-content;max-width:88vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none;z-index:10}
 .toast.on{opacity:1}
@@ -152,6 +159,13 @@ button.due{color:var(--miss);border-color:var(--miss)}
 
 <dialog id="gDlg">
   <form id="gForm">
+    <div class="ntitle">Weight goal</div>
+    <div class="wgoal">
+      <input id="gW" type="text" inputmode="decimal" autocomplete="off" placeholder="Weight" aria-label="Target weight">
+      <span>by</span>
+      <input id="gWBy" type="date" aria-label="Target date">
+    </div>
+    <div id="gWSub"></div>
     <div class="ntitle" id="gTitle"></div>
     <div id="gList"></div>
     <div class="row move">
@@ -472,7 +486,24 @@ function fitTable(){
 const WID='w';
 // целевой вес: обычная отметка «w|target», done=4, val=вес — синхронизируется как всё остальное
 const TKEY=WID+'|target';
-const getTarget=()=>S.done[TKEY]===4&&Number(S.val[TKEY])>0?Number(S.val[TKEY]):0;
+// к какой дате и с какого дня идёт план — числа вида 20270301, такие же отметки
+const TBY=WID+'|target-by',TFROM=WID+'|target-from';
+const getNumKey=k=>S.done[k]===4&&Number(S.val[k])>0?Number(S.val[k]):0;
+const getTarget=()=>getNumKey(TKEY);
+const dsToNum=ds=>Number(ds.replace(/-/g,''));
+const numToDs=n=>String(n).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1-$2-$3');
+const numToT=n=>new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100).getTime();
+// План: прямая от веса в день постановки цели до целевого веса в нужную дату.
+// Старт — тренд по взвешиваниям до этого дня включительно, поэтому новые взвешивания линию не двигают
+function weightPlan(pts){
+  const v1=getTarget(),by=getNumKey(TBY),from=getNumKey(TFROM);
+  if(!v1||!by||!from||!pts.length)return null;
+  const tb=numToT(by),tf=Math.max(numToT(from),pts[0].t);
+  if(tb<=tf)return null;
+  const before=pts.filter(p=>p.t<=tf),l=before[before.length-1],tr=trendModel(before,before[0].t,l.t);
+  const v0=tr?tr(l.t):l.v;
+  return {t0:tf,v0,t1:tb,v1,at:t=>v0+(v1-v0)*(t-tf)/(tb-tf)};
+}
 const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
 function weightPoints(){
   const pts=[];
@@ -580,6 +611,7 @@ function weekDelta(pts){
   if(last!=null)return {d:last,lab:'last week'};
   return {d:null,lab:'week'};
 }
+const shortDate=t=>{const d=new Date(t);return `${MON[d.getMonth()]} ${d.getDate()}${d.getFullYear()>now.getFullYear()+1?' '+d.getFullYear():''}`};
 let chartPts=[],chartGeo=null;
 function drawChart(){
   const box=document.getElementById('wplot'),stat=document.getElementById('wstat');
@@ -594,7 +626,8 @@ function drawChart(){
   // Показатели — крупное число + подпись под ним; зелёный — движение к цели (без цели — вниз)
   const target=getTarget();
   // направление цели — от первого взвешивания: цель ниже старта — худеем, выше — набираем
-  const dir=target&&target>first.v?1:-1;
+  const plan=weightPlan(pts);
+  const dir=target&&target>(plan?plan.v0:first.v)?1:-1;
   const cls=x=>x==null||!x?'':x*dir>0?'good':'bad';
   const tile=(v,lab,c)=>`<div class="ws"><small>${lab}</small><b class="${c}">${v}</b></div>`;
   const parts=[];
@@ -606,7 +639,7 @@ function drawChart(){
   parts.push(tile(wk.d==null?'—':sgn(wk.d),wk.lab,cls(wk.d)));
   if(target){
     const left=Math.round((target-last.v)*dir*10)/10;   // >0 — ещё осталось, ≤0 — цель достигнута или перевыполнена
-    parts.push(left<=0?tile('✓','goal reached','good'):tile(fmtW(left),`to ${fmtW(target)}`,''));
+    parts.push(left<=0?tile('✓','goal reached','good'):tile(fmtW(left),`to ${fmtW(target)}${plan?' by '+shortDate(plan.t1):''}`,''));
   }
   stat.innerHTML=parts.join('');
   // справка — в левом нижнем углу поля графика
@@ -614,14 +647,14 @@ function drawChart(){
   const W=Math.max(240,box.clientWidth),H=CHART_H+chartExtra;
   // подписи оси Y внутри поля — поля слева и справа одинаковые
   const m={l:8,r:8,t:20,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
-  let t0=first.t,t1=last.t;
+  let t0=first.t,t1=plan?Math.max(last.t,plan.t1):last.t;   // есть цель — шкала тянется до её даты
   if(t1===t0){t0-=DAY;t1+=DAY}
   // линия тренда: сглаживание подстраивается под длину периода
   const tr=trendModel(pts,first.t,last.t);
   const pwEst=Math.max(240,box.clientWidth)-16;
   const nT=Math.min(200,Math.max(24,Math.floor(pwEst/3)));
   const tcurve=tr?Array.from({length:nT+1},(_,i)=>{const t=first.t+(last.t-first.t)*i/nT;return{t,v:tr(t)}}):null;
-  const allV=pts.map(p=>p.v).concat(tcurve?tcurve.map(p=>p.v):[]);
+  const allV=pts.map(p=>p.v).concat(tcurve?tcurve.map(p=>p.v):[],plan?[plan.v0,plan.v1]:[]);
   let lo=Math.min(...allV),hi=Math.max(...allV);
   // шкала симметричная: верх — всегда линия сетки (ближайшая отметка выше данных),
   // а снизу от самой низкой точки до дна ровно столько же, сколько сверху от самой высокой до верхней линии
@@ -651,6 +684,8 @@ function drawChart(){
     g+=`<text x="${x.toFixed(1)}" y="${H-m.b+15}" text-anchor="${anchor}">${tk.lab}</text>`;
   }
   g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--muted)" stroke-width="1"/>`;
+  // план — зелёный пунктир до цели, под линиями веса
+  if(plan)g+=`<line x1="${X(plan.t0).toFixed(1)}" y1="${Yp(plan.v0).toFixed(1)}" x2="${X(plan.t1).toFixed(1)}" y2="${Yp(plan.v1).toFixed(1)}" stroke="var(--ok)" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${X(plan.t1).toFixed(1)}" cy="${Yp(plan.v1).toFixed(1)}" r="4.5" fill="#fff" stroke="var(--ok)" stroke-width="2.5"/>`;
   const line=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Yp(p.v).toFixed(1)).join(' ');
   // главное — линия тренда; дневные взвешивания бледнее (они скачут от воды и соли)
   const tl=tcurve?tcurve.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Yp(p.v).toFixed(1)).join(' '):null;
@@ -661,14 +696,14 @@ function drawChart(){
   }
   if(tl)g+=`<path d="${tl}" fill="none" stroke="var(--navy)" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>`;
   // точки — пока их немного; при густых данных остаётся только последняя
-  const dots=pts.length<=pw/10;
+  const dots=pts.length<=(X(last.t)-X(first.t))/10;
   for(const p of dots?pts:[])if(p!==last)g+=`<circle cx="${X(p.t).toFixed(1)}" cy="${Yp(p.v).toFixed(1)}" r="2.5" fill="#9AA9BF"/>`;
   g+=`<circle cx="${X(last.t).toFixed(1)}" cy="${Yp(last.v).toFixed(1)}" r="4" fill="var(--navy)" stroke="#fff" stroke-width="1.5"/>`;
   g+=`<g id="wcross" style="display:none"><line id="wcl" y1="${m.t}" y2="${H-m.b}" stroke="var(--navy)" stroke-width="1" stroke-dasharray="3 3"/><circle id="wcc" r="5" fill="var(--red)" stroke="#fff" stroke-width="2"/></g>`;
   g+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="whit"/>`;
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg><div class="wtip" id="wtip"></div>`;
   const gTop=Math.ceil(lo/step)*step+Math.floor((hi-Math.ceil(lo/step)*step)/step+1e-9)*step; // верхняя линия сетки
-  chartGeo={X,Yp,W,tr,tipTop:Yp(gTop)+5} // плашка — сразу под верхней линией;
+  chartGeo={X,Yp,W,tr,plan,t0,t1,l:m.l,pw,tipTop:Yp(gTop)+5} // плашка — сразу под верхней линией;
   // справка — одной строкой, на одной линии с верхней подписью оси Y (базовые линии совпадают)
   {
     const ch=stat.parentElement,b=stat.querySelector('b');
@@ -688,12 +723,20 @@ function chartHover(e){
   const x=(e.clientX-r.left)*(chartGeo.W/r.width);
   let best=chartPts[0],bd=Infinity;
   for(const p of chartPts){const d=Math.abs(chartGeo.X(p.t)-x);if(d<bd){bd=d;best=p}}
+  // правее последнего взвешивания — что должно быть по плану в этот день
+  const pl=chartGeo.plan,lp=chartPts[chartPts.length-1];
+  let isPlan=false;
+  if(pl&&pl.t1>lp.t){
+    const n=new Date(chartGeo.t0+(x-chartGeo.l)/chartGeo.pw*(chartGeo.t1-chartGeo.t0)+DAY/2);
+    const t=Math.min(pl.t1,new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime());
+    if(t>lp.t&&t>=pl.t0&&x-chartGeo.X(lp.t)>6){best={t,v:pl.at(t)};isPlan=true}
+  }
   const px=chartGeo.X(best.t),py=chartGeo.Yp(best.v);
   const cr=document.getElementById('wcross');cr.style.display='';
   const l=document.getElementById('wcl');l.setAttribute('x1',px);l.setAttribute('x2',px);
   const c=document.getElementById('wcc');c.setAttribute('cx',px);c.setAttribute('cy',py);
   const tip=document.getElementById('wtip'),d=new Date(best.t);
-  tip.innerHTML=`${fmtW(best.v)}<span>${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}</span>`;
+  tip.innerHTML=`${isPlan?'Plan ':''}${fmtW(best.v)}<span>${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}</span>`;
   tip.style.display='block';
   tip.style.top=chartGeo.tipTop+'px';
   l.setAttribute('y1',chartGeo.tipTop+tip.offsetHeight);
@@ -930,11 +973,13 @@ document.getElementById('goalsBtn').onclick=()=>{
   const pY=M===0?Y-1:Y,pM=M===0?11:M-1;
   const mn=new Date(Y,M,1).toLocaleDateString('en-US',{month:'long'});
   document.getElementById('gTitle').textContent=`Goals · ${mn} ${Y}`;
-  gList.innerHTML=(()=>{
-    const pts=weightPoints(),t=getTarget();
-    const sub=pts.length?`target · now ${fmtW(pts[pts.length-1].v)}`:'target';
-    return `<label class="grow"><span class="gn" style="color:var(--navy)">Weight<small>${sub}</small></span><input id="gW" type="text" inputmode="decimal" autocomplete="off" value="${t?fmtW(t):''}" placeholder="—"></label>`;
-  })()+active().map(hb=>{
+  {
+    const pts=weightPoints(),t=getTarget(),by=getNumKey(TBY);
+    document.getElementById('gW').value=t?fmtW(t):'';
+    document.getElementById('gWBy').value=t&&by?numToDs(by):'';
+    wgNote(pts.length?`now ${fmtW(pts[pts.length-1].v)}`:'',false);
+  }
+  gList.innerHTML=active().map(hb=>{
     const g=getGoal(hb.id,Y,M),pg=getGoal(hb.id,pY,pM);
     const sub=hb.num?`total · now ${monthProgress(hb,Y,M)}`:`days of ${days} · now ${monthProgress(hb,Y,M)}`;
     return `<label class="grow"><span class="gn">${esc(hb.name)}<small>${sub}</small></span><input data-g="${hb.id}" data-prev="${pg||''}" type="text" inputmode="${hb.num?'decimal':'numeric'}" autocomplete="off" value="${g||''}" placeholder="${pg||'—'}"></label>`;
@@ -942,6 +987,8 @@ document.getElementById('goalsBtn').onclick=()=>{
   gDlg.showModal();
   if(document.activeElement)document.activeElement.blur();
 };
+function wgNote(t,err){const el=document.getElementById('gWSub');el.textContent=t;el.classList.toggle('err',err)}
+for(const id of ['gW','gWBy'])document.getElementById(id).addEventListener('input',()=>{if(document.getElementById('gWSub').classList.contains('err'))wgNote('',false)});
 document.getElementById('gCopy').onclick=()=>{
   for(const inp of gList.querySelectorAll('input'))if(!inp.value.trim()&&inp.dataset.prev)inp.value=inp.dataset.prev;
 };
@@ -950,6 +997,15 @@ document.getElementById('gForm').addEventListener('submit',e=>{
   e.preventDefault();
   const days=new Date(Y,M+1,0).getDate();
   let changed=false;
+  const gW=document.getElementById('gW'),gWBy=document.getElementById('gWBy');
+  const wRaw=gW.value.trim().replace(',','.'),today=dsToNum(ymd(now.getFullYear(),now.getMonth(),now.getDate()));
+  const wv=wRaw===''?0:Math.round(Number(wRaw)*10)/10,wBy=wv&&gWBy.value?dsToNum(gWBy.value):0;
+  const bad=(el,msg)=>{wgNote(msg,true);el.focus()};
+  if(!isFinite(wv)||wv<0)return bad(gW,'Enter a weight, e.g. 78');
+  if(!wv&&gWBy.value&&!getTarget())return bad(gW,'Enter the weight you want to reach');
+  const wChanged=wv!==getTarget()||wBy!==getNumKey(TBY);
+  if(wChanged&&wv&&!wBy)return bad(gWBy,'Pick the date to reach it by');
+  if(wChanged&&wv&&wBy<=today)return bad(gWBy,'The date must be in the future');
   for(const inp of gList.querySelectorAll('input')){
     const hb=S.habits.find(x=>String(x.id)===inp.dataset.g);if(!hb)continue;
     const raw=inp.value.trim().replace(',','.');
@@ -963,14 +1019,13 @@ document.getElementById('gForm').addEventListener('submit',e=>{
     S.t[k]=nowSec();
     changed=true;
   }
-  {
-    const raw=document.getElementById('gW').value.trim().replace(',','.');
-    let v=raw===''?0:Math.round(Number(raw)*10)/10;
-    if(!isFinite(v)||v<0)v=0;
-    if(v!==getTarget()){
-      if(v){S.done[TKEY]=4;S.val[TKEY]=v}else{delete S.done[TKEY];delete S.val[TKEY]}
-      S.t[TKEY]=nowSec();changed=true;
+  if(wChanged){
+    // новая цель (или новая дата) — план начинается с сегодняшнего дня
+    for(const [k,v] of [[TKEY,wv],[TBY,wBy],[TFROM,wv?today:0]]){
+      if(v){S.done[k]=4;S.val[k]=v}else{delete S.done[k];delete S.val[k]}
+      S.t[k]=nowSec();
     }
+    changed=true;
   }
   gDlg.close();
   if(changed){
